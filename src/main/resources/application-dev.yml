@@ -1,0 +1,8 @@
+logging:
+  level:
+    com.tomatolive: DEBUG
+
+management:
+  endpoint:
+    health:
+      show-details: always

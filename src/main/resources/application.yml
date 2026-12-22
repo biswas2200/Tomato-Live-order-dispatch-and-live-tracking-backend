@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: tomato-live-backend
+  profiles:
+    default: dev
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Order dispatch and live tracking backend
