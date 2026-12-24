@@ -21,3 +21,6 @@ token:
 
 payments:
   webhook-secret: ${PAYMENT_WEBHOOK_SECRET:local-development-webhook-secret}
+
+handover:
+  secret: ${HANDOVER_SECRET:local-development-only-handover-secret}

@@ -76,3 +76,7 @@ dispatch:
   retry-after: 10s
   give-up-after: 5m
   workers: 4
+
+handover:
+  secret: ${HANDOVER_SECRET}
+  valid-for: 15m
