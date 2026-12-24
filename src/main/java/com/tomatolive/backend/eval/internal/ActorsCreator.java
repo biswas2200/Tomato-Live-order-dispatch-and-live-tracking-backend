@@ -6,6 +6,7 @@ import com.tomatolive.backend.eval.internal.ActorsController.Actor;
 import com.tomatolive.backend.eval.internal.ActorsController.Actors;
 import com.tomatolive.backend.eval.internal.ActorsController.ActorsRequest;
 import com.tomatolive.backend.eval.internal.ActorsController.RiderActor;
+import com.tomatolive.backend.location.RiderPositions;
 import com.tomatolive.backend.outlets.EvalOutlets;
 import com.tomatolive.backend.riders.RiderRegistry;
 import com.tomatolive.backend.shared.CurrentUser;
@@ -24,6 +25,7 @@ class ActorsCreator {
 	private final EvalOutlets outlets;
 	private final EvalAccounts accounts;
 	private final RiderRegistry riders;
+	private final RiderPositions positions;
 	private final TokenIssuer tokens;
 
 	@Transactional
@@ -37,7 +39,9 @@ class ActorsCreator {
 			UUID fleet = bothSides ? outlets.newFleet() : outlets.newestFleet();
 			staff = accounts.createStaff(outlets.create(fleet, request.near(), request.restaurants()));
 			riderUsers = accounts.create(Role.RIDER, request.riders());
-			riders.registerApproved(riderUsers.stream().map(CurrentUser::id).toList(), fleet, capacity);
+			List<UUID> riderIds = riderUsers.stream().map(CurrentUser::id).toList();
+			riders.registerApproved(riderIds, fleet, capacity);
+			positions.placeOnline(riderIds, request.near());
 		}
 		return new Actors(
 				riderUsers.stream().map(r -> new RiderActor(r.id(), tokens.issue(r), capacity)).toList(),

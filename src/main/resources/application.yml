@@ -62,3 +62,7 @@ eval:
 payments:
   webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
   webhook-max-drift: 5m
+
+location:
+  flush-interval: 500ms
+  max-ping-age: 60s
