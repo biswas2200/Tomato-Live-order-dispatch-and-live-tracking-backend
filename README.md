@@ -25,6 +25,18 @@ The `dev` profile is active by default and has local values for all secrets.
 For a real deployment set `SPRING_PROFILES_ACTIVE=prod`, so that a missing
 secret stops the start instead of falling back to a public default.
 
+## Run it against Neon
+
+```bash
+neon link && neon env pull          # writes .env.local, which git ignores
+PAYMENT_WEBHOOK_SECRET=... scripts/start.sh
+```
+
+`scripts/start.sh` turns Neon's address into the form Java needs, creates the
+two other secrets once, and starts without the `dev` profile. The first start
+creates the tables. Settings can also be put in `.env.local`. Run the backend
+in the same region as the database: every order needs several round trips.
+
 ## Environment variables
 
 - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`: JDBC URL and login. The user must be allowed to create the `postgis` extension.
