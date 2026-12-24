@@ -37,4 +37,22 @@ interface OfferRepository extends JpaRepository<Offer, UUID> {
 			""", nativeQuery = true)
 	Optional<Double> secondsUntilNextDeadline();
 
+	/** Closes a live offer with the rider's answer. Returns 0 when it is too late. */
+	@Modifying(clearAutomatically = true)
+	@Query(value = """
+			UPDATE offers SET status = :answer
+			WHERE id = :id AND status = 'OFFERED' AND expires_at > clock_timestamp()
+			""", nativeQuery = true)
+	int answer(UUID id, String answer);
+
+	@Modifying
+	@Query("UPDATE Offer o SET o.status = WITHDRAWN WHERE o.orderId = :orderId AND o.status = OFFERED")
+	void withdraw(UUID orderId);
+
+	@Query(value = """
+			SELECT * FROM offers WHERE rider_id = :riderId AND status = 'OFFERED' AND expires_at > clock_timestamp()
+			ORDER BY created_at
+			""", nativeQuery = true)
+	List<Offer> findLive(UUID riderId);
+
 }
