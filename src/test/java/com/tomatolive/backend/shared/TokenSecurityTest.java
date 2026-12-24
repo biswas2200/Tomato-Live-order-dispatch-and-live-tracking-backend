@@ -2,6 +2,7 @@ package com.tomatolive.backend.shared;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +45,27 @@ class TokenSecurityTest extends IntegrationTest {
 	void acceptsAGoodTokenAndReportsAnUnknownPath() throws Exception {
 		call(sign(properties.secret(), Instant.now().plusSeconds(600))).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"));
+	}
+
+	@Test
+	void saysHowToSignIn() throws Exception {
+		mvc.perform(get("/api/anything")).andExpect(header().string("WWW-Authenticate", "Bearer"));
+	}
+
+	@Test
+	void refusesASignedTokenWithMissingOrUnknownContent() throws Exception {
+		String id = UUID.randomUUID().toString();
+		Date later = Date.from(Instant.now().plusSeconds(600));
+		assertRefused(call(sign(new JWTClaimsSet.Builder().subject(id).claim("role", "CUSTOMER"))));
+		assertRefused(call(sign(new JWTClaimsSet.Builder().subject(id).claim("role", "KING").expirationTime(later))));
+		assertRefused(call(sign(new JWTClaimsSet.Builder().subject(id).expirationTime(later))));
+		assertRefused(call(sign(new JWTClaimsSet.Builder().subject("x").claim("role", "RIDER").expirationTime(later))));
+	}
+
+	private String sign(JWTClaimsSet.Builder claims) throws Exception {
+		SignedJWT token = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claims.build());
+		token.sign(new MACSigner(properties.secret()));
+		return token.serialize();
 	}
 
 	@Test

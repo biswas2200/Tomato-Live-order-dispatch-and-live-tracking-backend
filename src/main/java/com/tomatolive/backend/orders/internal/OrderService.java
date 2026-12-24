@@ -11,6 +11,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +31,7 @@ class OrderService implements OrderLookup {
 	record CreateResult(OrderView order, boolean created) {
 	}
 
-	/** Creates an order once per customer and key. A repeat returns the first order unchanged. */
+	/** Creates an order once per customer and key. A repeat returns the first order, and a different order is refused. */
 	public CreateResult create(CurrentUser customer, String key, CreateOrderRequest request) {
 		if (key.isBlank() || key.length() > LONGEST_KEY) {
 			throw ApiException.invalid("Idempotency-Key", "must have 1 to " + LONGEST_KEY + " characters");
@@ -37,13 +39,27 @@ class OrderService implements OrderLookup {
 		BigDecimal total = request.payable();
 		UUID outletId = outlets.get(request.restaurantId()).id();
 		GeoPoint dropoff = request.dropoff();
-		boolean created = orders.insertUnlessKeyUsed(UUID.randomUUID(), customer.id(), outletId, total, key,
-				customer.eval(), dropoff == null ? null : dropoff.lat(), dropoff == null ? null : dropoff.lng()) == 1;
+		boolean created = insert(customer, key, outletId, total, dropoff);
 		CustomerOrder order = orders.findByCustomerIdAndIdempotencyKey(customer.id(), key).orElseThrow();
 		if (created) {
 			order.getLines().addAll(request.lines());
 		}
+		else if (!order.isSameAs(outletId, total, dropoff, request.lines())) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "IDEMPOTENCY_KEY_REUSED",
+					"This Idempotency-Key was already used for a different order.");
+		}
 		return new CreateResult(order.toView(), created);
+	}
+
+	private boolean insert(CurrentUser customer, String key, UUID outletId, BigDecimal total, GeoPoint dropoff) {
+		try {
+			return orders.insertUnlessKeyUsed(UUID.randomUUID(), customer.id(), outletId, total, key, customer.eval(),
+					dropoff == null ? null : dropoff.lat(), dropoff == null ? null : dropoff.lng()) == 1;
+		}
+		catch (DataIntegrityViolationException e) {
+			// The outlet was just read, so it is the customer who no longer exists.
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "This account no longer exists.");
+		}
 	}
 
 	@Override

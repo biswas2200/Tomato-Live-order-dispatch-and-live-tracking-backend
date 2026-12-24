@@ -17,6 +17,8 @@ import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -63,6 +65,13 @@ class PaymentServiceTest extends IntegrationTest {
 		send(event("evt_1", "payment.succeeded", "100")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.duplicate").value(true));
 		assertThat(paymentStatus()).isEqualTo("REFUND_PENDING");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "null", "[]", "5", "{", "{\"id\": \"a\\u0000b\", \"type\": \"ping\"}" })
+	void aSignedBodyThatIsNoEventIsRefusedCleanly(String body) throws Exception {
+		send(body).andExpect(status().isBadRequest());
+		assertThat(storedEvents()).isZero();
 	}
 
 	@Test

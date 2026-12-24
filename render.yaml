@@ -24,6 +24,9 @@ services:
         generateValue: true
       - key: EVAL_ENABLED
         value: "true"
+      # Render sits behind Cloudflare, which overwrites this header.
+      - key: CLIENT_ADDRESS_HEADER
+        value: CF-Connecting-IP
       - key: DATABASE_POOL_SIZE
         value: "10"
       - key: DISPATCH_WORKERS

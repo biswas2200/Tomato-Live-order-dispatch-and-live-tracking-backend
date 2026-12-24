@@ -268,6 +268,10 @@ wake the workers directly. This relies on running a single instance.
 
 ## Known limits
 
+- **Rate limits.** They are counted in memory, one number per person, address or
+  email, so a restart clears them and each instance would count alone. Wrong
+  passwords are counted per account. A guesser who changes addresses is stopped,
+  but can also keep the owner from logging in for as long as the guessing lasts.
 - **One instance.** Streams, the ping buffer and the wake-ups are in memory. For
   more instances they would need a channel between them, such as PostgreSQL
   LISTEN/NOTIFY. Offers would stay correct, because the database guards them.
@@ -278,4 +282,4 @@ wake the workers directly. This relies on running a single instance.
 - **Ignored offers.** While untried riders are near, an order keeps moving on, 30
   seconds each. There is no upper limit yet.
 - **Refunds** are only marked as REFUND_PENDING, since there is no real provider.
-- **Not built:** batching of orders, surge pricing, rate limiting, language model answers.
+- **Not built:** batching of orders, surge pricing, language model answers.

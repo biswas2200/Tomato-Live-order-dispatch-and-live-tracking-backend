@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.ResultActions;
  * Every test starts with empty tables. Tests are not wrapped in a transaction,
  * because races and after-commit events only happen with real commits.
  */
-@SpringBootTest(properties = { "eval.enabled=true", "background.enabled=false" })
+@SpringBootTest(properties = { "eval.enabled=true", "background.enabled=false",
+		"rate-limit.address.burst=100000" })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {

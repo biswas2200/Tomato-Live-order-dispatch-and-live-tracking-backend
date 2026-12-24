@@ -34,11 +34,15 @@ class PaymentWebhookController {
 
 	private Event read(byte[] body) {
 		try {
-			return json.readValue(body, Event.class);
+			Event event = json.readValue(body, Event.class);
+			if (event != null) {
+				return event;
+			}
 		}
 		catch (JacksonException e) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "The body is not a valid event.");
+			// Refused below, like the JSON text "null".
 		}
+		throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_REQUEST", "The body is not a valid event.");
 	}
 
 }

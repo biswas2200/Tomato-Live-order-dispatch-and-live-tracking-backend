@@ -18,7 +18,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import lombok.Getter;
 import org.locationtech.jts.geom.Point;
 
@@ -55,6 +57,13 @@ class CustomerOrder {
 	@CollectionTable(name = "order_items", joinColumns = @JoinColumn(name = "order_id"))
 	@OrderColumn(name = "line")
 	private List<OrderLine> lines = new ArrayList<>();
+
+	/** True when a repeated request asks for exactly this order. */
+	boolean isSameAs(UUID outlet, BigDecimal total, GeoPoint dropoff, List<OrderLine> items) {
+		return outletId.equals(outlet) && totalAmount.compareTo(total) == 0
+				&& Objects.equals(GeoPoint.from(dropoffPoint), dropoff) && lines.size() == items.size()
+				&& IntStream.range(0, items.size()).allMatch(i -> lines.get(i).isSameAs(items.get(i)));
+	}
 
 	OrderView toView() {
 		return new OrderView(id, status, paymentStatus, totalAmount, outletId, customerId, riderId,

@@ -25,12 +25,20 @@ class ApiErrorHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler
 	ResponseEntity<ProblemDetail> onApiException(ApiException e) {
-		return problem(e.getStatus(), e.getCode(), e.getMessage(), e.getErrors());
+		ResponseEntity<ProblemDetail> answer = problem(e.getStatus(), e.getCode(), e.getMessage(), e.getErrors());
+		if (e.getRetryAfter() == null) {
+			return answer;
+		}
+		// Whole seconds, rounded up, so that nobody comes back too early.
+		return ResponseEntity.status(answer.getStatusCode())
+				.header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfter().plusNanos(999_999_999).toSeconds()))
+				.body(answer.getBody());
 	}
 
 	@ExceptionHandler
 	ResponseEntity<ProblemDetail> onMissingOrBadToken(AuthenticationException e) {
-		return problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "A valid token is required.", Map.of());
+		return ResponseEntity.status(HttpStatus.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+				.body(body(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "A valid token is required.", Map.of()));
 	}
 
 	@ExceptionHandler

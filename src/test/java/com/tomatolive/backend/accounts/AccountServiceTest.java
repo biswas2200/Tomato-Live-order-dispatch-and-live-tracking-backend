@@ -1,7 +1,9 @@
 package com.tomatolive.backend.accounts;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -92,6 +94,46 @@ class AccountServiceTest extends IntegrationTest {
 		mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{oops"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+	}
+
+	@Test
+	void refusesTheHiddenNulCharacter() throws Exception {
+		postJson("/api/auth/signup/customer", """
+				{"email": "nul@example.com", "password": "correct-horse", "name": "a\\u0000b"}""")
+				.andExpect(status().isBadRequest());
+		login("a\\u0000b@example.com", "correct-horse").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void tooManyWrongPasswordsBlockOnlyThatAccount() throws Exception {
+		signupCustomer("blocked@example.com", "correct-horse");
+		signupCustomer("free@example.com", "correct-horse");
+		for (int i = 0; i < 10; i++) {
+			login("blocked@example.com", "wrong-password").andExpect(status().isUnauthorized());
+		}
+		login("Blocked@example.com", "correct-horse").andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS"))
+				.andExpect(header().string("Retry-After", matchesPattern("[1-9][0-9]?")));
+		login("free@example.com", "correct-horse").andExpect(status().isOk());
+	}
+
+	@Test
+	void anUnknownEmailIsBlockedTheSameWay() throws Exception {
+		for (int i = 0; i < 10; i++) {
+			login("ghost@example.com", "wrong-password").andExpect(status().isUnauthorized());
+		}
+		login("ghost@example.com", "wrong-password").andExpect(status().isTooManyRequests());
+	}
+
+	@Test
+	void aSuccessfulLoginClearsTheCount() throws Exception {
+		signupCustomer("clumsy@example.com", "correct-horse");
+		for (int round = 0; round < 3; round++) {
+			for (int i = 0; i < 9; i++) {
+				login("clumsy@example.com", "wrong-password").andExpect(status().isUnauthorized());
+			}
+			login("clumsy@example.com", "correct-horse").andExpect(status().isOk());
+		}
 	}
 
 	private ResultActions signupCustomer(String email, String password) throws Exception {

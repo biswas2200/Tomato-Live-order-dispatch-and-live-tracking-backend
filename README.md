@@ -91,6 +91,7 @@ awake without waking the database.
 - `HANDOVER_SECRET`: protects delivery codes, at least 32 bytes.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
 - `EVAL_ENABLED`: `true` turns on `POST /api/eval/actors`. Default `false`. Anybody can call it, so use it for tests only.
+- `CLIENT_ADDRESS_HEADER`: the header in which the proxy in front puts the caller's address, `CF-Connecting-IP` on Render. Leave it out when callers connect directly.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin at start.
 - `SERVER_PORT`: default 8080. Without it, `PORT` is used, which many hosts set.
 
@@ -106,6 +107,7 @@ Done:
 - Live tracking and arrival time over Server-Sent Events
 - Delivery confirmation with a one-time code
 - Delay labels, and support answers from templates
+- Rate limiting, see [Limits](#limits)
 - API docs, test actors endpoint, simulator, CI
 
 Partly done:
@@ -115,7 +117,7 @@ Partly done:
 - Delivery codes reach the customer on the live stream only, not by SMS.
 
 Not built: support answers from a language model, batching of orders, surge
-pricing, rate limiting, more than one instance.
+pricing, more than one instance.
 
 ## People
 
@@ -126,7 +128,7 @@ pricing, rate limiting, more than one instance.
 
 ## An order, step by step
 
-1. `POST /api/orders` with an `Idempotency-Key` header. Body: `restaurant_id`, `items` (`name`, `price`, `quantity`) or `total`, and optionally `dropoff` (`lat`, `lng`). The order is PLACED.
+1. `POST /api/orders` with an `Idempotency-Key` header. Body: `restaurant_id`, `items` (`name`, `price`, `quantity`) or `total`, and optionally `dropoff` (`lat`, `lng`). The order is PLACED. The same key with the same order returns that order again; with a different order it is refused with 422.
 2. The provider calls `POST /api/payments/webhook`. Only a paid order can be accepted.
 3. The outlet sets ACCEPTED, then READY, with `POST /api/orders/{id}/status`.
 4. READY puts the order in a queue. A worker offers it to the nearest free rider for 30 seconds, then to the next one. The search widens from 5 to 15 km. If no rider can be found after 5 minutes, the order is cancelled and marked for a refund.
@@ -157,6 +159,18 @@ Every error is a problem document (RFC 9457) with a stable `code`:
 ```json
 {"title": "Conflict", "status": 409, "code": "OFFER_EXPIRED", "detail": "The time to answer this offer is over."}
 ```
+
+## Limits
+
+Too many calls are answered with 429 and a `Retry-After` header in seconds.
+
+- Signed-in person: 600 calls at once, then 20 a second.
+- Without a token: 120 calls at once from one network address, then 2 a second.
+- Wrong passwords for one email: 10, then one more each minute. A correct password clears the count.
+- Payment events are not limited, because each must be signed.
+- A request body may have at most 256 KB, otherwise the answer is 413.
+
+The numbers are under `rate-limit` in `application.yml`.
 
 ## How it stays correct
 

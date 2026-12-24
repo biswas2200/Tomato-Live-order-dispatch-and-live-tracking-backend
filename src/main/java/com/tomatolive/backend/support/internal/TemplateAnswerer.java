@@ -13,9 +13,11 @@ import org.springframework.stereotype.Component;
 @Component
 class TemplateAnswerer implements SupportAnswerer {
 
-	private static final Pattern LATE = Pattern.compile("\\b(late|delay(ed|s)?|slow|so long)\\b",
+	private static final Pattern LATE = Pattern.compile("\\b(late|delay(ed|s)?|slow|so long|taking|waiting)\\b"
+			+ "|\\b((has|have|had|is|was|did|does)n['\u2019]?t|not)\\b.{0,60}\\b(come|arrived?|here|delivered|received?|got|picked up)\\b",
 			Pattern.CASE_INSENSITIVE);
-	private static final Pattern WHERE = Pattern.compile("\\b(where|when|status|track|eta|arriv(e|es|ing)|how long)\\b",
+	private static final Pattern WHERE = Pattern.compile("\\b(where|when|status|track|eta|arriv(e|es|ing)|how long)\\b"
+			+ "|\\b(has|have|is|was|did|will)\\s+(my|the|it)\\b.{0,60}\\b(come|coming|arrived?|here|delivered|ready|picked up|on (its|the) way)\\b",
 			Pattern.CASE_INSENSITIVE);
 
 	@Override

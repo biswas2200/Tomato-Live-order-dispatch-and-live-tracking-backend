@@ -17,6 +17,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -64,6 +65,33 @@ class OrderServiceTest extends IntegrationTest {
 		assertThat(second).isEqualTo(first);
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			"quantity": 2 | "quantity": 3
+			"Tea"         | "Coffee"
+			100.25        | 100.26
+			77.60         | 77.61
+			""")
+	void theSameKeyForADifferentOrderIsRefused(String from, String to) throws Exception {
+		create(nancy, "key-1", body());
+		create(nancy, "key-1", body().replace(from, to)).andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+		assertThat(jdbc.sql("SELECT count(*) FROM orders").query(Long.class).single()).isEqualTo(1);
+	}
+
+	@Test
+	void aRepeatWrittenDifferentlyIsStillTheSameOrder() throws Exception {
+		create(nancy, "key-1", body());
+		create(nancy, "key-1", body().replace("\"price\": 50", "\"price\": 50.00").replace("77.60", "77.6")
+				.replace("restaurant_id", "outlet_id")).andExpect(status().isOk());
+	}
+
+	@Test
+	void aTokenOfADeletedCustomerCannotOrder() throws Exception {
+		jdbc.sql("DELETE FROM users WHERE id = ?").param(nancy.id()).update();
+		create(nancy, "key-1", body()).andExpect(status().isUnauthorized());
+	}
+
 	@Test
 	void parallelRepeatsMakeOneOrder() throws Exception {
 		List<Callable<String>> calls = IntStream.range(0, 20)
@@ -101,6 +129,8 @@ class OrderServiceTest extends IntegrationTest {
 			"{\"restaurant_id\": \"OUTLET\", \"items\": [null], \"total\": 10}",
 			"{\"restaurant_id\": \"OUTLET\", \"total\": 10, \"dropoff\": {\"lat\": 91, \"lng\": 0}}",
 			"{\"restaurant_id\": \"OUTLET\", \"total\": 10, \"dropoff\": {\"lat\": 12}}",
+			"{\"restaurant_id\": \"OUTLET\", \"items\": [{\"name\": \"Dosa\", \"price\": 10, \"quantity\": 1.5}]}",
+			"{\"restaurant_id\": \"OUTLET\", \"items\": [{\"name\": \"a\\u0000\", \"price\": 10, \"quantity\": 1}]}",
 			"{\"restaurant_id\": \"not-an-id\", \"total\": 10}" })
 	void refusesBadOrders(String bad) throws Exception {
 		create(nancy, "key-1", bad.replace("OUTLET", outlet.toString())).andExpect(status().isBadRequest())

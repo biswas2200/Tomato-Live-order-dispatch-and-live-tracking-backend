@@ -25,7 +25,7 @@ final class AccountRequests {
 			@NotNull UUID outletId) {
 	}
 
-	record Login(@NotBlank String email, @NotBlank String password) {
+	record Login(@NotBlank @Size(max = 254) String email, @NotBlank String password) {
 	}
 
 	record SignedUp(UUID id) {

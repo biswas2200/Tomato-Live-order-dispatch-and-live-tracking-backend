@@ -17,6 +17,8 @@ spring:
       keepalive-time: 0
   jackson:
     property-naming-strategy: SNAKE_CASE
+    deserialization:
+      accept-float-as-int: false # a quantity of 1.5 is an error, not 1
   jpa:
     open-in-view: false
     hibernate:
@@ -57,6 +59,19 @@ info:
 token:
   secret: ${TOKEN_SECRET}
   lifetime: 1h
+
+# "burst" calls at once, and one more each time "every" has passed.
+rate-limit:
+  person: # 20 a second. One outlet or test client may handle hundreds of orders.
+    burst: 600
+    every: 50ms
+  address: # without a token: signup, login and test actors
+    burst: 120
+    every: 500ms
+  login: # wrong passwords for one email
+    burst: 10
+    every: 1m
+  address-header: ${CLIENT_ADDRESS_HEADER:}
 
 riders:
   default-capacity: 2

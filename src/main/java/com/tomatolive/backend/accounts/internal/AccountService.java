@@ -8,6 +8,7 @@ import com.tomatolive.backend.outlets.OutletDirectory;
 import com.tomatolive.backend.outlets.OutletView;
 import com.tomatolive.backend.riders.RiderRegistry;
 import com.tomatolive.backend.shared.ApiException;
+import com.tomatolive.backend.shared.RateLimits;
 import com.tomatolive.backend.shared.Role;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -29,15 +30,17 @@ class AccountService {
 	private final RiderRegistry riders;
 	private final PasswordEncoder passwords;
 	private final TokenIssuer tokens;
+	private final RateLimits limits;
 	private final String hashForUnknownEmail;
 
 	AccountService(UserAccountRepository users, OutletDirectory outlets, RiderRegistry riders,
-			PasswordEncoder passwords, TokenIssuer tokens) {
+			PasswordEncoder passwords, TokenIssuer tokens, RateLimits limits) {
 		this.users = users;
 		this.outlets = outlets;
 		this.riders = riders;
 		this.passwords = passwords;
 		this.tokens = tokens;
+		this.limits = limits;
 		this.hashForUnknownEmail = passwords.encode(UUID.randomUUID().toString());
 	}
 
@@ -58,12 +61,15 @@ class AccountService {
 
 	/** Returns a token. An unknown email and a wrong password give the same answer in the same time. */
 	public String logIn(Login request) {
-		var user = users.findByEmail(normalise(request.email()));
+		String email = normalise(request.email());
+		limits.countLogin(email);
+		var user = users.findByEmail(email);
 		String hash = user.map(UserAccount::getPasswordHash).orElse(hashForUnknownEmail);
 		boolean matches = fitsTheHash(request.password()) && passwords.matches(request.password(), hash);
 		if (user.isEmpty() || !matches) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Email or password is wrong.");
 		}
+		limits.loginSucceeded(email);
 		return tokens.issue(user.get().toCurrentUser());
 	}
 
