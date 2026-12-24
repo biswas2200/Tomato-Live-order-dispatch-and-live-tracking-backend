@@ -37,6 +37,13 @@ two other secrets once, and starts without the `dev` profile. The first start
 creates the tables. Settings can also be put in `.env.local`. Run the backend
 in the same region as the database: every order needs several round trips.
 
+## Run it in a container
+
+`docker build -t tomato-live .` builds the image. It uses the `prod` profile, so
+it needs all variables below, with `DATABASE_URL` in the form
+`jdbc:postgresql://HOST/DATABASE?sslmode=require`. Run one instance only: live
+tracking is kept in memory.
+
 ## Environment variables
 
 - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`: JDBC URL and login. The user must be allowed to create the `postgis` extension.
@@ -46,7 +53,7 @@ in the same region as the database: every order needs several round trips.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
 - `EVAL_ENABLED`: `true` turns on `POST /api/eval/actors`. Default `false`. Anybody can call it, so use it for tests only.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin at start.
-- `SERVER_PORT`: default 8080.
+- `SERVER_PORT`: default 8080. Without it, `PORT` is used, which many hosts set.
 
 ## People
 

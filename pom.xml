@@ -18,6 +18,11 @@
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc.version>3.3.1</springdoc.version>
 		<archunit.version>1.5.1</archunit.version>
+		<jacoco.version>0.8.16</jacoco.version>
+		<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
+		<sonar.organization>biswas2200</sonar.organization>
+		<sonar.projectKey>biswas2200_Tomato-Live-order-dispatch-and-live-tracking-backend</sonar.projectKey>
+		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -217,6 +222,31 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<!-- Measures which code the tests run. Sonar reads the report. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>${jacoco.version}</version>
+				<executions>
+					<execution>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.sonarsource.scanner.maven</groupId>
+				<artifactId>sonar-maven-plugin</artifactId>
+				<version>${sonar-maven-plugin.version}</version>
 			</plugin>
 		</plugins>
 	</build>

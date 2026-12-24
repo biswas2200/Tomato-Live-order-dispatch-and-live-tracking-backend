@@ -1,0 +1,7 @@
+# Only what the build needs, so that secrets and notes never enter the image.
+*
+!.mvn
+!mvnw
+!pom.xml
+!lombok.config
+!src
