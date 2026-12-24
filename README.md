@@ -4,7 +4,8 @@ Takes paid food orders, offers each ready order to the nearest free rider, and
 streams the rider's position and arrival time to the customer.
 
 One Spring Boot application with separate modules, and one PostgreSQL + PostGIS
-database that holds all state.
+database that holds all state. The design, the data model and the trade-offs are
+in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Run it
 
@@ -25,6 +26,31 @@ The `dev` profile is active by default and has local values for all secrets.
 For a real deployment set `SPRING_PROFILES_ACTIVE=prod`, so that a missing
 secret stops the start instead of falling back to a public default.
 
+## Test logins
+
+`scripts/add-demo.sql` adds one outlet with these accounts. The password of all
+three is `tomato-demo`. It is public, so use them for a demo only.
+
+- Customer: `customer@demo.example`
+- Outlet staff: `staff@demo.example`, outlet `00000000-0000-4000-8000-000000000002`
+- Rider: `rider@demo.example`, id `00000000-0000-4000-8000-000000000004`
+
+`scripts/demo.sh` takes one order from placing to delivery with them (needs
+`curl`, `jq` and `openssl`):
+
+```bash
+docker exec -i tomatolive-db psql -U tomatolive -d tomatolive < scripts/add-demo.sql
+PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test scripts/demo.sh http://localhost:8080
+```
+
+For many test people at once, with ready tokens and no passwords, set
+`EVAL_ENABLED=true` and call:
+
+```bash
+curl -X POST http://localhost:8080/api/eval/actors -H 'Content-Type: application/json' \
+  -d '{"riders": 5, "restaurants": 1, "customers": 2, "near": {"lat": 12.97, "lng": 77.59}, "rider_capacity": 2}'
+```
+
 ## Run it against Neon
 
 ```bash
@@ -34,7 +60,7 @@ PAYMENT_WEBHOOK_SECRET=... scripts/start.sh
 
 `scripts/start.sh` turns Neon's address into the form Java needs, creates the
 two other secrets once, and starts without the `dev` profile. The first start
-creates the tables. Settings can also be put in `.env.local`. Run the backend
+creates the tables. Settings can also be put in `.env.local`, see `.env.example`. Run the backend
 in the same region as the database: every order needs several round trips.
 
 ## Run it in a container
@@ -63,6 +89,29 @@ awake without waking the database.
 - `EVAL_ENABLED`: `true` turns on `POST /api/eval/actors`. Default `false`. Anybody can call it, so use it for tests only.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin at start.
 - `SERVER_PORT`: default 8080. Without it, `PORT` is used, which many hosts set.
+
+## Feature status
+
+Done:
+
+- Accounts, login, four roles, rider approval
+- Orders with idempotency keys, and a state machine that refuses illegal moves
+- Signed payment webhook, safe against replays
+- Rider positions, offline after 60 seconds
+- Dispatch to the nearest free rider, 30-second offers, no double assignment
+- Live tracking and arrival time over Server-Sent Events
+- Delivery confirmation with a one-time code
+- Delay labels, and support answers from templates
+- API docs, test actors endpoint, simulator, CI
+
+Partly done:
+
+- Refunds: the order is marked, but no money moves, because there is no real provider.
+- Arrival time: uses distance and speed, not roads. Its accuracy has not been measured.
+- Delivery codes reach the customer on the live stream only, not by SMS.
+
+Not built: support answers from a language model, batching of orders, surge
+pricing, rate limiting, more than one instance.
 
 ## People
 
@@ -142,3 +191,28 @@ Measured on a laptop (12 threads, backend, database and simulator together):
 `outlets`, `riders`, `orders`, `payments`, `location`, `dispatch`, `handover`,
 `tracking`, `delays`, `support`, `eval`, `shared`. What a module offers to others
 is in its top package. The rest is in `internal`, and a test enforces this.
+
+## AI usage log
+
+This project was built with Claude Code, an AI coding tool by Anthropic.
+
+- **Design.** The options for each part were discussed with the AI, and the
+  author chose between them. Examples: PostgreSQL with PostGIS for everything,
+  payment before the outlet sees an order, a one-time code at the door, support
+  answers from templates first.
+- **Plan.** The AI wrote the implementation plan. The author approved it and
+  decided its open questions.
+- **Code.** The AI wrote the application code, the tests, the simulator, the
+  scripts, the CI setup and these documents, mostly test first.
+- **Measurements.** The AI ran the load tests. The numbers in this repository
+  come from those runs.
+
+Mistakes of the AI that testing found:
+
+- It first blamed the wrong cause for slow dispatch. Thread dumps showed that
+  workers waited for the same rider.
+- Its first fix for that caused database errors under load. The simulator found
+  them, and a test now covers the case.
+- The first container image did not start, because a build setting was missing.
+- On the size of a free host, the application ran out of memory under load until
+  its settings were changed.
