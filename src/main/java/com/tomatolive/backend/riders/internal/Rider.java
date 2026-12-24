@@ -1,10 +1,10 @@
 package com.tomatolive.backend.riders.internal;
 
 import com.tomatolive.backend.riders.ApprovalStatus;
+import com.tomatolive.backend.shared.NewRow;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -16,10 +16,8 @@ import lombok.NoArgsConstructor;
 @Table(name = "riders")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-class Rider {
+class Rider extends NewRow {
 
-	@Id
-	private UUID id;
 	private UUID fleetId;
 	private UUID outletId;
 	@Enumerated(EnumType.STRING)
@@ -27,12 +25,12 @@ class Rider {
 	private int capacity;
 	private int activeCount;
 
-	Rider(UUID id, UUID fleetId, UUID outletId, int capacity) {
-		this.id = id;
+	Rider(UUID userId, UUID fleetId, UUID outletId, int capacity, ApprovalStatus approvalStatus) {
+		super(userId);
 		this.fleetId = fleetId;
 		this.outletId = outletId;
 		this.capacity = capacity;
-		this.approvalStatus = ApprovalStatus.PENDING;
+		this.approvalStatus = approvalStatus;
 	}
 
 }

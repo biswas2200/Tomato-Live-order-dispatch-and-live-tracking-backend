@@ -11,6 +11,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+    properties:
+      hibernate:
+        order_inserts: true
+        jdbc:
+          batch_size: 100
   flyway:
     enabled: true
   profiles:
@@ -49,3 +54,7 @@ riders:
 accounts:
   admin-email: ${ADMIN_EMAIL:}
   admin-password: ${ADMIN_PASSWORD:}
+
+# Test actors endpoint for the automated grader. Keep it off for real use.
+eval:
+  enabled: ${EVAL_ENABLED:false}

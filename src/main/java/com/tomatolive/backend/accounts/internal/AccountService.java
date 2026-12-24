@@ -8,7 +8,6 @@ import com.tomatolive.backend.outlets.OutletDirectory;
 import com.tomatolive.backend.outlets.OutletView;
 import com.tomatolive.backend.riders.RiderRegistry;
 import com.tomatolive.backend.shared.ApiException;
-import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.Role;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -65,8 +64,7 @@ class AccountService {
 		if (user.isEmpty() || !matches) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "BAD_CREDENTIALS", "Email or password is wrong.");
 		}
-		UserAccount found = user.get();
-		return tokens.issue(new CurrentUser(found.getId(), found.getRole(), found.getOutletId(), found.isEval()));
+		return tokens.issue(user.get().toCurrentUser());
 	}
 
 	/** True when somebody already uses this email. */

@@ -4,6 +4,7 @@ import com.tomatolive.backend.riders.ApprovalStatus;
 import com.tomatolive.backend.riders.RiderCapacity;
 import com.tomatolive.backend.riders.RiderRegistry;
 import com.tomatolive.backend.shared.ApiException;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,13 @@ class RiderService implements RiderRegistry, RiderCapacity {
 
 	@Override
 	public void registerPending(UUID userId, UUID fleetId, UUID outletId) {
-		riders.save(new Rider(userId, fleetId, outletId, properties.defaultCapacity()));
+		riders.save(new Rider(userId, fleetId, outletId, properties.defaultCapacity(), ApprovalStatus.PENDING));
+	}
+
+	@Override
+	public void registerApproved(List<UUID> userIds, UUID fleetId, int capacity) {
+		riders.saveAll(userIds.stream()
+				.map(id -> new Rider(id, fleetId, null, capacity, ApprovalStatus.APPROVED)).toList());
 	}
 
 	/** Records the outlet's decision about one of its own riders. */
