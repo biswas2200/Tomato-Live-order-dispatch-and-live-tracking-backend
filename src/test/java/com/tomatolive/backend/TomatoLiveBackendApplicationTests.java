@@ -1,13 +1,14 @@
 package com.tomatolive.backend;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-class TomatoLiveBackendApplicationTests {
+import org.junit.jupiter.api.Test;
+
+class TomatoLiveBackendApplicationTests extends IntegrationTest {
 
 	@Test
-	void contextLoads() {
+	void startsAgainstADatabaseWithPostgis() {
+		assertThat(jdbc.sql("SELECT PostGIS_Version()").query(String.class).single()).startsWith("3.");
 	}
 
 }

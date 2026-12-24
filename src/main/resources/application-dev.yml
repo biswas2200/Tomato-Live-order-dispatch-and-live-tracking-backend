@@ -1,3 +1,12 @@
+# Local development defaults. Matches the postgis/postgis Docker container.
+# Production (Neon) sets DATABASE_URL, DATABASE_USERNAME and DATABASE_PASSWORD
+# as environment variables, which override these values.
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/tomatolive}
+    username: ${DATABASE_USERNAME:tomatolive}
+    password: ${DATABASE_PASSWORD:tomatolive}
+
 logging:
   level:
     com.tomatolive: DEBUG
