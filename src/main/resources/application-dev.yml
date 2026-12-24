@@ -18,3 +18,6 @@ management:
 
 token:
   secret: ${TOKEN_SECRET:local-development-only-token-secret}
+
+payments:
+  webhook-secret: ${PAYMENT_WEBHOOK_SECRET:local-development-webhook-secret}

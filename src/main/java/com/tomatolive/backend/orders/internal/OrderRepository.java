@@ -57,4 +57,20 @@ interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
 			""", nativeQuery = true)
 	int cancelWithoutRider(UUID id, String reason);
 
+	/** One statement decides between "paid" and "refund", so a cancellation at the same moment is safe. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+			UPDATE orders SET payment_status = CASE WHEN status = 'CANCELLED' THEN 'REFUND_PENDING' ELSE 'PAID' END
+			WHERE id = :id AND payment_status IN ('PENDING', 'FAILED')
+			""", nativeQuery = true)
+	int markPaid(UUID id);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+			UPDATE orders SET payment_status = 'FAILED', status = 'CANCELLED', cancelled_at = now(),
+			    cancel_reason = 'payment failed'
+			WHERE id = :id AND payment_status = 'PENDING' AND status = 'PLACED'
+			""", nativeQuery = true)
+	int markPaymentFailed(UUID id);
+
 }

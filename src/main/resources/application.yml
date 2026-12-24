@@ -58,3 +58,7 @@ accounts:
 # Test actors endpoint for the automated grader. Keep it off for real use.
 eval:
   enabled: ${EVAL_ENABLED:false}
+
+payments:
+  webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+  webhook-max-drift: 5m
