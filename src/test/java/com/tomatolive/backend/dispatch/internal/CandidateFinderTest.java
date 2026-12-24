@@ -8,7 +8,6 @@ import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.GeoPoint;
 import com.tomatolive.backend.shared.Role;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,7 +52,7 @@ class CandidateFinderTest extends IntegrationTest {
 	void skipsRidersOutsideTheRadius() {
 		riderAt(5100);
 		assertNobodyFound();
-		assertThat(find(7500, Set.of())).isPresent();
+		assertThat(find(7500)).isPresent();
 	}
 
 	@Test
@@ -96,13 +95,6 @@ class CandidateFinderTest extends IntegrationTest {
 	}
 
 	@Test
-	void skipsRidersTheCallerRuledOut() {
-		CurrentUser nearest = riderAt(200);
-		CurrentUser second = riderAt(800);
-		assertThat(find(5000, Set.of(nearest.id()))).contains(second.id());
-	}
-
-	@Test
 	void theDatabaseAllowsOneLiveOfferPerOrder() {
 		insertOffer(order, riderAt(200), "OFFERED", 30);
 		CurrentUser other = riderAt(300);
@@ -129,12 +121,12 @@ class CandidateFinderTest extends IntegrationTest {
 
 		String plan = String.join("\n", jdbc.sql("EXPLAIN " + CandidateRepository.NEAREST_RIDER)
 				.param("orderId", order).param("fleetId", fleet()).param("lat", 12.9716).param("lng", 77.5946)
-				.param("radius", 5000).param("offlineAfter", 60.0).param("excluded", new UUID[0])
+				.param("radius", 5000).param("offlineAfter", 60.0)
 				.query(String.class).list());
 
 		assertThat(plan).contains("rider_locations_position_idx")
 				.doesNotContain("Seq Scan on rider_locations");
-		assertThat(find(5000, Set.of())).isPresent();
+		assertThat(find(5000)).isPresent();
 	}
 
 	private CurrentUser riderAt(int metresNorth) {
@@ -143,8 +135,8 @@ class CandidateFinderTest extends IntegrationTest {
 		return rider;
 	}
 
-	private Optional<UUID> find(int radius, Set<UUID> excluded) {
-		return finder.findNearest(order, fleet(), new GeoPoint(12.9716, 77.5946), radius, excluded);
+	private Optional<UUID> find(int radius) {
+		return finder.findNearest(order, fleet(), new GeoPoint(12.9716, 77.5946), radius);
 	}
 
 	private UUID fleet() {
@@ -152,11 +144,11 @@ class CandidateFinderTest extends IntegrationTest {
 	}
 
 	private void assertFound(CurrentUser rider) {
-		assertThat(find(5000, Set.of())).contains(rider.id());
+		assertThat(find(5000)).contains(rider.id());
 	}
 
 	private void assertNobodyFound() {
-		assertThat(find(5000, Set.of())).isEmpty();
+		assertThat(find(5000)).isEmpty();
 	}
 
 }

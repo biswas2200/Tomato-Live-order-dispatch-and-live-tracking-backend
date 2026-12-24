@@ -73,4 +73,20 @@ interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
 			""", nativeQuery = true)
 	int markPaymentFailed(UUID id);
 
+	/** Locks the row if the order is ready and has no rider. */
+	@Query(value = """
+			SELECT outlet_id AS outletId, CAST(EXTRACT(EPOCH FROM now() - ready_at) AS float8) AS waitingSeconds
+			FROM orders WHERE id = :id AND status = 'READY' AND rider_id IS NULL
+			FOR NO KEY UPDATE
+			""", nativeQuery = true)
+	Optional<WaitingOrder> lockWithoutRider(UUID id);
+
+	interface WaitingOrder {
+
+		UUID getOutletId();
+
+		double getWaitingSeconds();
+
+	}
+
 }

@@ -23,13 +23,11 @@ interface CandidateRepository extends Repository<Offer, UUID> {
 			  AND r.active_count + (SELECT count(*) FROM offers live
 			                        WHERE live.rider_id = r.id AND live.status = 'OFFERED') < r.capacity
 			  AND NOT EXISTS (SELECT 1 FROM offers past WHERE past.order_id = :orderId AND past.rider_id = r.id)
-			  AND r.id <> ALL (CAST(:excluded AS uuid[]))
 			ORDER BY l.position <-> CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography)
 			LIMIT 1
 			""";
 
 	@Query(value = NEAREST_RIDER, nativeQuery = true)
-	Optional<UUID> findNearest(UUID orderId, UUID fleetId, double lat, double lng, int radius, double offlineAfter,
-			UUID[] excluded);
+	Optional<UUID> findNearest(UUID orderId, UUID fleetId, double lat, double lng, int radius, double offlineAfter);
 
 }

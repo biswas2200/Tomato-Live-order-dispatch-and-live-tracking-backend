@@ -8,6 +8,12 @@ public interface RiderCapacity {
 	/** Takes one place if the rider has room. Returns false when the rider is full. */
 	boolean claim(UUID riderId);
 
+	/**
+	 * Returns how many more orders the rider can carry, and locks the count until
+	 * the current transaction ends. Two workers can then not both use the last place.
+	 */
+	int lockFreePlaces(UUID riderId);
+
 	/** Gives one place back. */
 	void release(UUID riderId);
 

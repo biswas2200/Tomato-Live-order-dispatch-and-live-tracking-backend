@@ -10,13 +10,17 @@ import com.tomatolive.backend.orders.OrderEvents.OrderStatusChanged;
 import com.tomatolive.backend.orders.OrderStatus;
 import com.tomatolive.backend.orders.OrderView;
 import com.tomatolive.backend.orders.PaymentStatus;
+import com.tomatolive.backend.orders.UnassignedOrders;
 import com.tomatolive.backend.shared.ApiException;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.Role;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -26,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional
-class OrderTransitionService implements OrderAssignment, OrderCancellation, OrderDelivery {
+class OrderTransitionService implements OrderAssignment, OrderCancellation, OrderDelivery, UnassignedOrders {
 
 	private final OrderRepository orders;
 	private final ApplicationEventPublisher events;
@@ -78,6 +82,13 @@ class OrderTransitionService implements OrderAssignment, OrderCancellation, Orde
 		orders.findById(orderId).filter(order -> riderId.equals(order.getRiderId()))
 				.orElseThrow(OrderService::notFound);
 		apply(orderId, OrderStatus.PICKED_UP, OrderStatus.DELIVERED, null);
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Optional<UnassignedOrder> lock(UUID orderId) {
+		return orders.lockWithoutRider(orderId).map(order -> new UnassignedOrder(orderId, order.getOutletId(),
+				Duration.ofMillis((long) (order.getWaitingSeconds() * 1000))));
 	}
 
 	private OrderView apply(UUID orderId, OrderStatus from, OrderStatus to, String reason) {

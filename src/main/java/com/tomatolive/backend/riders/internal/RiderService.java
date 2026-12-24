@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Rider profiles, approval and the capacity counter. */
@@ -43,6 +44,12 @@ class RiderService implements RiderRegistry, RiderCapacity {
 	@Override
 	public boolean claim(UUID riderId) {
 		return riders.claimPlace(riderId) == 1;
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public int lockFreePlaces(UUID riderId) {
+		return riders.lockFreePlaces(riderId);
 	}
 
 	@Override

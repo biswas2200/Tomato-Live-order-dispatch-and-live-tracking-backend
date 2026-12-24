@@ -21,4 +21,7 @@ interface RiderRepository extends JpaRepository<Rider, UUID> {
 	@Query("UPDATE Rider r SET r.activeCount = r.activeCount - 1 WHERE r.id = :riderId AND r.activeCount > 0")
 	int releasePlace(UUID riderId);
 
+	@Query(value = "SELECT capacity - active_count FROM riders WHERE id = :riderId FOR NO KEY UPDATE", nativeQuery = true)
+	int lockFreePlaces(UUID riderId);
+
 }
