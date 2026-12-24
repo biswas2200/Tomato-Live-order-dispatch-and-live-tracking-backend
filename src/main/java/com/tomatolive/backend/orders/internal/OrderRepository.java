@@ -23,4 +23,38 @@ interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
 	int insertUnlessKeyUsed(UUID id, UUID customerId, UUID outletId, BigDecimal total, String key, boolean eval,
 			Double lat, Double lng);
 
+	/**
+	 * Moves the order only if it is still in the expected state. Records the time
+	 * of the move, and asks for a refund when a paid order is cancelled.
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+			UPDATE orders SET
+			    status         = :to,
+			    accepted_at    = CASE WHEN :to = 'ACCEPTED' THEN now() ELSE accepted_at END,
+			    ready_at       = CASE WHEN :to = 'READY' THEN now() ELSE ready_at END,
+			    picked_up_at   = CASE WHEN :to = 'PICKED_UP' THEN now() ELSE picked_up_at END,
+			    delivered_at   = CASE WHEN :to = 'DELIVERED' THEN now() ELSE delivered_at END,
+			    cancelled_at   = CASE WHEN :to = 'CANCELLED' THEN now() ELSE cancelled_at END,
+			    cancel_reason  = CASE WHEN :to = 'CANCELLED' THEN CAST(:reason AS text) ELSE cancel_reason END,
+			    payment_status = CASE WHEN :to = 'CANCELLED' AND payment_status = 'PAID' THEN 'REFUND_PENDING'
+			                          ELSE payment_status END
+			WHERE id = :id AND status = :from
+			""", nativeQuery = true)
+	int move(UUID id, String from, String to, String reason);
+
+	/** Sets the rider only if the order is ready and nobody has it. This is what prevents a double assignment. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("UPDATE CustomerOrder o SET o.riderId = :riderId WHERE o.id = :id AND o.riderId IS NULL AND o.status = READY")
+	int assignRider(UUID id, UUID riderId);
+
+	/** Cancels a ready order that still has no rider. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+			UPDATE orders SET status = 'CANCELLED', cancelled_at = now(), cancel_reason = :reason,
+			    payment_status = CASE WHEN payment_status = 'PAID' THEN 'REFUND_PENDING' ELSE payment_status END
+			WHERE id = :id AND status = 'READY' AND rider_id IS NULL
+			""", nativeQuery = true)
+	int cancelWithoutRider(UUID id, String reason);
+
 }

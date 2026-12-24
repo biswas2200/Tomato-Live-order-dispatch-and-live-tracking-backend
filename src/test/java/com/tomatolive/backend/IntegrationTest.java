@@ -101,4 +101,29 @@ public abstract class IntegrationTest {
 		return jdbc.sql("SELECT active_count FROM riders WHERE id = ?").param(rider.id()).query(Integer.class).single();
 	}
 
+	/** Inserts a paid order in the given state. A rider given here already carries it. */
+	protected UUID insertOrder(UUID outletId, CurrentUser customer, String status, CurrentUser rider) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO orders (id, customer_id, outlet_id, rider_id, status, payment_status, total_amount,
+				                    idempotency_key, dropoff_point, ready_at)
+				VALUES (?, ?, ?, ?, ?, 'PAID', 100, ?, ST_SetSRID(ST_MakePoint(77.60, 12.98), 4326)::geography,
+				        CASE WHEN ? IN ('READY', 'PICKED_UP', 'DELIVERED') THEN now() END)
+				""").params(id, customer.id(), outletId, rider == null ? null : rider.id(), status, id.toString(), status)
+				.update();
+		if (rider != null) {
+			jdbc.sql("UPDATE riders SET active_count = active_count + 1 WHERE id = ?").param(rider.id()).update();
+		}
+		return id;
+	}
+
+	protected String orderColumn(UUID orderId, String column) {
+		return jdbc.sql("SELECT " + column + "::text FROM orders WHERE id = ?").param(orderId)
+				.query((row, n) -> row.getString(1)).list().getFirst();
+	}
+
+	protected ResultActions moveOrder(CurrentUser user, UUID orderId, String status) throws Exception {
+		return postJson(user, "/api/orders/" + orderId + "/status", "{\"status\": \"" + status + "\"}");
+	}
+
 }
