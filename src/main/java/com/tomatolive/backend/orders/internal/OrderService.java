@@ -59,6 +59,12 @@ class OrderService implements OrderLookup {
 		return orders.findById(orderId).map(CustomerOrder::toView);
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<OrderView> latestOf(UUID customerId) {
+		return orders.findFirstByCustomerIdOrderByCreatedAtDesc(customerId).map(CustomerOrder::toView);
+	}
+
 	static ApiException notFound() {
 		return ApiException.notFound("ORDER_NOT_FOUND", "No such order.");
 	}

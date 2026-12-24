@@ -1,5 +1,6 @@
 package com.tomatolive.backend.dispatch.internal;
 
+import com.tomatolive.backend.dispatch.OfferHistory;
 import com.tomatolive.backend.orders.OrderAssignment;
 import com.tomatolive.backend.orders.OrderEvents.OrderClosed;
 import com.tomatolive.backend.riders.RiderCapacity;
@@ -15,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional
-class OfferService {
+class OfferService implements OfferHistory {
 
 	private final OfferRepository offers;
 	private final OrderAssignment orders;
@@ -66,6 +67,12 @@ class OfferService {
 		}
 		queue.add(offer.getOrderId());
 		return find(riderId, offerId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public int countMissed(UUID orderId) {
+		return offers.countMissed(orderId);
 	}
 
 	/** Closes the open offer of an order that was cancelled, in the same transaction. */

@@ -11,6 +11,12 @@ interface OrderRepository extends JpaRepository<CustomerOrder, UUID> {
 
 	Optional<CustomerOrder> findByCustomerIdAndIdempotencyKey(UUID customerId, String idempotencyKey);
 
+	Optional<CustomerOrder> findFirstByCustomerIdOrderByCreatedAtDesc(UUID customerId);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("UPDATE CustomerOrder o SET o.delayLabel = :label WHERE o.id = :id")
+	void setDelayLabel(UUID id, String label);
+
 	/** Inserts the order, or changes nothing when this customer already used the key. */
 	@Modifying
 	@Query(value = """

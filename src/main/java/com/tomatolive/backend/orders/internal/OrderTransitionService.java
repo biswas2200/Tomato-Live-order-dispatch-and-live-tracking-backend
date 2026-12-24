@@ -2,6 +2,7 @@ package com.tomatolive.backend.orders.internal;
 
 import com.tomatolive.backend.orders.OrderAssignment;
 import com.tomatolive.backend.orders.OrderCancellation;
+import com.tomatolive.backend.orders.OrderDelays;
 import com.tomatolive.backend.orders.OrderDelivery;
 import com.tomatolive.backend.orders.OrderEvents.OrderClosed;
 import com.tomatolive.backend.orders.OrderEvents.OrderPickedUp;
@@ -30,7 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional
-class OrderTransitionService implements OrderAssignment, OrderCancellation, OrderDelivery, UnassignedOrders {
+class OrderTransitionService implements OrderAssignment, OrderCancellation, OrderDelays, OrderDelivery,
+		UnassignedOrders {
 
 	private final OrderRepository orders;
 	private final ApplicationEventPublisher events;
@@ -89,6 +91,12 @@ class OrderTransitionService implements OrderAssignment, OrderCancellation, Orde
 	public Optional<UnassignedOrder> lock(UUID orderId) {
 		return orders.lockWithoutRider(orderId).map(order -> new UnassignedOrder(orderId, order.getOutletId(),
 				Duration.ofMillis((long) (order.getWaitingSeconds() * 1000))));
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void label(UUID orderId, String label) {
+		orders.setDelayLabel(orderId, label);
 	}
 
 	private OrderView apply(UUID orderId, OrderStatus from, OrderStatus to, String reason) {

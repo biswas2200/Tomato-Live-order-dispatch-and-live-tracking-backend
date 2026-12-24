@@ -23,6 +23,9 @@ interface OfferRepository extends JpaRepository<Offer, UUID> {
 	@Query("SELECT count(o) > 0 FROM Offer o WHERE o.orderId = :orderId AND o.status = OFFERED")
 	boolean hasLive(UUID orderId);
 
+	@Query("SELECT count(o) FROM Offer o WHERE o.orderId = :orderId AND o.status IN (EXPIRED, DECLINED)")
+	int countMissed(UUID orderId);
+
 	/** Closes every overdue offer and returns the orders that need another rider. */
 	@Query(value = """
 			UPDATE offers SET status = 'EXPIRED'

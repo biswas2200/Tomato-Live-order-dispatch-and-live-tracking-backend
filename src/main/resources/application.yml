@@ -93,3 +93,7 @@ tracking:
   minimum-speed-mps: 2
   heartbeat: 15s
   longest-stream: 1h
+
+delays:
+  pickup-limit: 20m
+  missed-offers: 3

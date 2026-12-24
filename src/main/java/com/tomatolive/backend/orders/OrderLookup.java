@@ -17,4 +17,7 @@ public interface OrderLookup {
 	/** Reads an order for the system itself, without checking who asks. */
 	Optional<OrderView> find(UUID orderId);
 
+	/** The newest order this customer placed, if there is one. */
+	Optional<OrderView> latestOf(UUID customerId);
+
 }
