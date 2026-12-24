@@ -22,6 +22,10 @@ interface DispatchJobRepository extends JpaRepository<DispatchJob, Long> {
 			nativeQuery = true)
 	boolean isAnyDue();
 
+	/** Also counts jobs that wait for their next try. */
+	@Query(value = "SELECT EXISTS (SELECT 1 FROM dispatch_jobs WHERE status = 'PENDING')", nativeQuery = true)
+	boolean isAnyPending();
+
 	/** Takes the oldest due job that no other worker holds. */
 	@Query(value = """
 			SELECT * FROM dispatch_jobs WHERE status = 'PENDING' AND run_at <= now()

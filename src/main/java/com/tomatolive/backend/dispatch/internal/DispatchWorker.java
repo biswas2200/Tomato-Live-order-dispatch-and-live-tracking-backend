@@ -51,6 +51,11 @@ class DispatchWorker {
 		return Boolean.TRUE.equals(transaction.execute(this::handleNextJob));
 	}
 
+	/** True when an order still waits for a rider, now or at its next try. */
+	boolean hasWaitingJobs() {
+		return jobs.isAnyPending();
+	}
+
 	private boolean handleNextJob(TransactionStatus status) {
 		Optional<DispatchJob> claimed = jobs.claimNext();
 		if (claimed.isEmpty()) {

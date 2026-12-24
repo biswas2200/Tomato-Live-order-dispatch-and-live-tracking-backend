@@ -18,7 +18,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @ConditionalOnProperty(name = "background.enabled", matchIfMissing = true)
 class DispatchLoops implements SmartLifecycle {
 
-	private static final Duration LONGEST_TIMER_SLEEP = Duration.ofSeconds(60);
+	/**
+	 * Sleep when no order or offer is waiting. New ones wake the loops at once, so this
+	 * only limits the damage of a lost wake-up. It is long so that the database can pause.
+	 */
+	static final Duration QUIET = Duration.ofMinutes(30);
 	private static final Duration QUEUE_POLL = Duration.ofSeconds(1);
 	private static final Duration PAUSE_AFTER_ERROR = Duration.ofSeconds(1);
 
@@ -28,12 +32,19 @@ class DispatchLoops implements SmartLifecycle {
 	DispatchLoops(DispatchWorker worker, OfferExpiry expiry, DeadlineSource deadlines, DispatchProperties properties) {
 		this.timer = new WakeableLoop("offer-timer", () -> {
 			expiry.expireDue();
-			return deadlines.untilNext().orElse(LONGEST_TIMER_SLEEP);
-		}, LONGEST_TIMER_SLEEP, PAUSE_AFTER_ERROR);
+			return deadlines.untilNext().orElse(QUIET);
+		}, QUIET, PAUSE_AFTER_ERROR);
 		this.workers = IntStream.rangeClosed(1, properties.workers())
 				.mapToObj(number -> new WakeableLoop("dispatch-" + number,
-						() -> worker.runOnce() ? Duration.ZERO : QUEUE_POLL, QUEUE_POLL, PAUSE_AFTER_ERROR))
+						() -> nextSleep(worker), QUIET, PAUSE_AFTER_ERROR))
 				.toList();
+	}
+
+	private static Duration nextSleep(DispatchWorker worker) {
+		if (worker.runOnce()) {
+			return Duration.ZERO;
+		}
+		return worker.hasWaitingJobs() ? QUEUE_POLL : QUIET;
 	}
 
 	@TransactionalEventListener

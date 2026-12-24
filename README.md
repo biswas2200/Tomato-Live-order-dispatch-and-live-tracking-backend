@@ -44,10 +44,19 @@ it needs all variables below, with `DATABASE_URL` in the form
 `jdbc:postgresql://HOST/DATABASE?sslmode=require`. Run one instance only: live
 tracking is kept in memory.
 
+The image is sized for 512 MB and a tenth of a CPU. On a larger machine set
+`JAVA_OPTIONS`, for example `-Xms1g -Xmx1g`.
+
+`render.yaml` sets up free hosting on Render, next to a Neon database in
+Virginia. A free service sleeps after 15 minutes without requests, and dispatch
+sleeps with it. Requesting `/actuator/health/liveness` every 10 minutes keeps it
+awake without waking the database.
+
 ## Environment variables
 
 - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`: JDBC URL and login. The user must be allowed to create the `postgis` extension.
 - `DATABASE_POOL_SIZE`: connections, default 40.
+- `DISPATCH_WORKERS`: orders dispatched at the same time, default 16. Keep it well below the pool size.
 - `TOKEN_SECRET`: signs login tokens, at least 32 bytes.
 - `HANDOVER_SECRET`: protects delivery codes, at least 32 bytes.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.

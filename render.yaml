@@ -1,0 +1,30 @@
+# Free hosting on Render, in the same region as the Neon database.
+services:
+  - type: web
+    name: tomato-live
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: checksPass
+    # Does not touch the database, so that Neon can pause.
+    healthCheckPath: /actuator/health/liveness
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      - key: TOKEN_SECRET
+        generateValue: true
+      - key: HANDOVER_SECRET
+        generateValue: true
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: DATABASE_POOL_SIZE
+        value: "10"
+      - key: DISPATCH_WORKERS
+        value: "4"

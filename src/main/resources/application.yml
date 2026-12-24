@@ -11,6 +11,10 @@ spring:
     hikari:
       # The real ceiling on parallel work. Keep it below the database's own limit.
       maximum-pool-size: ${DATABASE_POOL_SIZE:40}
+      # Close unused connections and send no keep-alive queries, so that Neon can pause when idle.
+      minimum-idle: 0
+      idle-timeout: 120000 # milliseconds
+      keepalive-time: 0
   jackson:
     property-naming-strategy: SNAKE_CASE
   jpa:
@@ -82,7 +86,7 @@ dispatch:
   retry-after: 10s
   give-up-after: 5m
   # Each one mostly waits for the database, so many are cheap. Keep it well below the pool size.
-  workers: 16
+  workers: ${DISPATCH_WORKERS:16}
 
 handover:
   secret: ${HANDOVER_SECRET}
