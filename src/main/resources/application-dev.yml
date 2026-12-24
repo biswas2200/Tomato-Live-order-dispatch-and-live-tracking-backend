@@ -15,3 +15,6 @@ management:
   endpoint:
     health:
       show-details: always
+
+token:
+  secret: ${TOKEN_SECRET:local-development-only-token-secret}

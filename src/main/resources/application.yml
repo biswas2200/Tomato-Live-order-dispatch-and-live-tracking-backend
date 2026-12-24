@@ -37,3 +37,15 @@ info:
   app:
     name: ${spring.application.name}
     description: Order dispatch and live tracking backend
+
+# Secrets come from the environment. Local values are in application-dev.yml.
+token:
+  secret: ${TOKEN_SECRET}
+  lifetime: 1h
+
+riders:
+  default-capacity: 2
+
+accounts:
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
