@@ -1,10 +1,16 @@
 spring:
   application:
     name: tomato-live-backend
+  threads:
+    virtual:
+      enabled: true
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
+    hikari:
+      # The real ceiling on parallel work. Keep it below the database's own limit.
+      maximum-pool-size: ${DATABASE_POOL_SIZE:20}
   jackson:
     property-naming-strategy: SNAKE_CASE
   jpa:
@@ -80,3 +86,10 @@ dispatch:
 handover:
   secret: ${HANDOVER_SECRET}
   valid-for: 15m
+
+tracking:
+  road-factor: 1.4
+  default-speed-mps: 6
+  minimum-speed-mps: 2
+  heartbeat: 15s
+  longest-stream: 1h

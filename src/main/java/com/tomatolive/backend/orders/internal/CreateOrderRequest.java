@@ -21,7 +21,7 @@ import java.util.UUID;
  */
 record CreateOrderRequest(
 		@NotNull @JsonAlias({ "outlet_id", "restaurantId", "outletId" }) UUID restaurantId,
-		@Valid @Size(max = 100) List<@NotNull @Valid Item> items,
+		@Size(max = 100) List<@NotNull @Valid Item> items,
 		@DecimalMin("0.01") @Digits(integer = 8, fraction = 2) @JsonAlias({ "total_amount", "amount" }) BigDecimal total,
 		@Valid @JsonAlias({ "delivery_location", "dropoff_location" }) GeoPoint dropoff) {
 

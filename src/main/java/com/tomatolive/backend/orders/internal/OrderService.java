@@ -8,6 +8,7 @@ import com.tomatolive.backend.shared.ApiException;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.GeoPoint;
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,6 +51,12 @@ class OrderService implements OrderLookup {
 	public OrderView get(CurrentUser user, UUID orderId) {
 		return orders.findById(orderId).filter(order -> maySee(user, order)).map(CustomerOrder::toView)
 				.orElseThrow(OrderService::notFound);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<OrderView> find(UUID orderId) {
+		return orders.findById(orderId).map(CustomerOrder::toView);
 	}
 
 	static ApiException notFound() {
