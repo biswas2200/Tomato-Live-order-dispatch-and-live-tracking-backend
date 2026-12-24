@@ -97,3 +97,10 @@ tracking:
 delays:
   pickup-limit: 20m
   missed-offers: 3
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /docs
