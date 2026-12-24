@@ -26,7 +26,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 class SecurityConfig {
 
 	private static final String[] PUBLIC_POSTS = { "/api/auth/**", "/api/payments/webhook", "/api/eval/actors" };
-	private static final String[] PUBLIC_GETS = { "/actuator/health/**", "/actuator/info", "/docs/**",
+	private static final String[] PUBLIC_GETS = { "/", "/actuator/health/**", "/actuator/info", "/docs/**",
 			"/v3/api-docs/**", "/swagger-ui/**" };
 
 	@Bean
@@ -41,6 +41,7 @@ class SecurityConfig {
 						.dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
 						.requestMatchers(HttpMethod.POST, PUBLIC_POSTS).permitAll()
 						.requestMatchers(HttpMethod.GET, PUBLIC_GETS).permitAll()
+						.requestMatchers(HttpMethod.HEAD, PUBLIC_GETS).permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(server -> server
 						.jwt(jwt -> jwt.jwtAuthenticationConverter(token -> new JwtAuthenticationToken(token,

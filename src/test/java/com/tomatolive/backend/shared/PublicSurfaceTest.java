@@ -2,6 +2,7 @@ package com.tomatolive.backend.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -45,6 +46,18 @@ class PublicSurfaceTest extends IntegrationTest {
 			}
 		}
 		assertThat(checked).hasSizeGreaterThanOrEqualTo(12);
+	}
+
+	@Test
+	void theBareAddressOpensTheDocs() throws Exception {
+		mvc.perform(get("/")).andExpect(status().isFound()).andExpect(redirectedUrl("/docs"));
+	}
+
+	/** Uptime monitors often ask with HEAD instead of GET. */
+	@Test
+	void monitorsCanCheckTheHealthPage() throws Exception {
+		mvc.perform(head("/actuator/health/liveness")).andExpect(status().isOk());
+		mvc.perform(head("/api/orders/00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
 	}
 
 	@Test

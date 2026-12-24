@@ -7,6 +7,10 @@ One Spring Boot application with separate modules, and one PostgreSQL + PostGIS
 database that holds all state. The design, the data model and the trade-offs are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+Live: https://tomato-live-b1va.onrender.com (opens the API docs). It runs on a free
+host, so the first request after a quiet time can take a minute. The
+[test logins](#test-logins) work there.
+
 ## Run it
 
 Needs Java 25 and Docker.

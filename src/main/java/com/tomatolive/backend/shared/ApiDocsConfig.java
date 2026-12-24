@@ -12,11 +12,13 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import tools.jackson.databind.PropertyNamingStrategies.SnakeCaseStrategy;
 
 /** Describes the API at /docs. */
 @Configuration
-class ApiDocsConfig {
+class ApiDocsConfig implements WebMvcConfigurer {
 
 	private static final String BEARER = "bearer";
 	private static final SnakeCaseStrategy SNAKE_CASE = new SnakeCaseStrategy();
@@ -24,6 +26,12 @@ class ApiDocsConfig {
 	static {
 		// The caller comes from the token, not from a request parameter.
 		SpringDocUtils.getConfig().addRequestWrapperToIgnore(CurrentUser.class);
+	}
+
+	/** Somebody who opens the bare address sees the docs instead of an error. */
+	@Override
+	public void addViewControllers(ViewControllerRegistry registry) {
+		registry.addRedirectViewController("/", "/docs");
 	}
 
 	@Bean
