@@ -126,4 +126,21 @@ public abstract class IntegrationTest {
 		return postJson(user, "/api/orders/" + orderId + "/status", "{\"status\": \"" + status + "\"}");
 	}
 
+	/** Puts a rider online, this many metres north of the test outlet. */
+	protected void placeRider(CurrentUser rider, int metresNorth) {
+		jdbc.sql("""
+				INSERT INTO rider_locations (rider_id, position, recorded_at, last_seen_at)
+				VALUES (?, ST_Project(ST_SetSRID(ST_MakePoint(77.5946, 12.9716), 4326)::geography, ?, 0), now(), now())
+				""").params(rider.id(), metresNorth).update();
+	}
+
+	protected UUID insertOffer(UUID orderId, CurrentUser rider, String status, int secondsLeft) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO offers (id, order_id, rider_id, status, expires_at)
+				VALUES (?, ?, ?, ?, now() + make_interval(secs => ?))
+				""").params(id, orderId, rider.id(), status, secondsLeft).update();
+		return id;
+	}
+
 }

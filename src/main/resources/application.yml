@@ -66,3 +66,13 @@ payments:
 location:
   flush-interval: 500ms
   max-ping-age: 60s
+
+dispatch:
+  offer-window: 30s
+  rider-offline-after: 60s
+  first-radius-metres: 5000
+  radius-step-metres: 2500
+  max-radius-metres: 15000
+  retry-after: 10s
+  give-up-after: 5m
+  workers: 4
