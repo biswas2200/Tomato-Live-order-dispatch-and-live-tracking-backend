@@ -48,8 +48,9 @@ class RiderService implements RiderRegistry, RiderCapacity {
 
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
-	public int lockFreePlaces(UUID riderId) {
-		return riders.lockFreePlaces(riderId);
+	public LockedRider lockFirst(List<UUID> riderIds) {
+		UUID chosen = riders.lockFirstUnlocked(riderIds.toArray(UUID[]::new)).orElseGet(riderIds::getFirst);
+		return new LockedRider(chosen, riders.lockFreePlaces(chosen));
 	}
 
 	@Override

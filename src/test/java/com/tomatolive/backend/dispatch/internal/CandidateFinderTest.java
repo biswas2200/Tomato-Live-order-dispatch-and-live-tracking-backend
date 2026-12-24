@@ -119,7 +119,7 @@ class CandidateFinderTest extends IntegrationTest {
 				""").update();
 		jdbc.sql("ANALYZE").update();
 
-		String plan = String.join("\n", jdbc.sql("EXPLAIN " + CandidateRepository.NEAREST_RIDER)
+		String plan = String.join("\n", jdbc.sql("EXPLAIN " + CandidateRepository.NEAREST_RIDERS)
 				.param("orderId", order).param("fleetId", fleet()).param("lat", 12.9716).param("lng", 77.5946)
 				.param("radius", 5000).param("offlineAfter", 60.0)
 				.query(String.class).list());
@@ -136,7 +136,7 @@ class CandidateFinderTest extends IntegrationTest {
 	}
 
 	private Optional<UUID> find(int radius) {
-		return finder.findNearest(order, fleet(), new GeoPoint(12.9716, 77.5946), radius);
+		return finder.findNearest(order, fleet(), new GeoPoint(12.9716, 77.5946), radius).stream().findFirst();
 	}
 
 	private UUID fleet() {

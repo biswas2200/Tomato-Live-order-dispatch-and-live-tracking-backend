@@ -40,7 +40,7 @@ in the same region as the database: every order needs several round trips.
 ## Environment variables
 
 - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`: JDBC URL and login. The user must be allowed to create the `postgis` extension.
-- `DATABASE_POOL_SIZE`: connections, default 20.
+- `DATABASE_POOL_SIZE`: connections, default 40.
 - `TOKEN_SECRET`: signs login tokens, at least 32 bytes.
 - `HANDOVER_SECRET`: protects delivery codes, at least 32 bytes.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
@@ -117,7 +117,7 @@ docker exec -i tomatolive-db psql -U tomatolive -d tomatolive < simulator/check.
 Measured on a laptop (12 threads, backend, database and simulator together):
 
 - 100 riders, 300 orders in 2 minutes: no double assignment, no rider over capacity. After an ignored offer the next one came 24 ms after the deadline at p99.
-- 500 riders, 1,500 orders in 1 minute: the same, 22 ms at p99.
+- 500 riders, 1,500 orders in 1 minute, with the database 10 ms away: the same, 352 ms at p99.
 - Positions: 4,000 a second accepted, 9.5 ms at p99.
 
 ## Code

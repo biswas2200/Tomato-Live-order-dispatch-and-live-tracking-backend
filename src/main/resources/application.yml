@@ -10,7 +10,7 @@ spring:
     password: ${DATABASE_PASSWORD}
     hikari:
       # The real ceiling on parallel work. Keep it below the database's own limit.
-      maximum-pool-size: ${DATABASE_POOL_SIZE:20}
+      maximum-pool-size: ${DATABASE_POOL_SIZE:40}
   jackson:
     property-naming-strategy: SNAKE_CASE
   jpa:
@@ -81,7 +81,8 @@ dispatch:
   max-radius-metres: 15000
   retry-after: 10s
   give-up-after: 5m
-  workers: 4
+  # Each one mostly waits for the database, so many are cheap. Keep it well below the pool size.
+  workers: 16
 
 handover:
   secret: ${HANDOVER_SECRET}

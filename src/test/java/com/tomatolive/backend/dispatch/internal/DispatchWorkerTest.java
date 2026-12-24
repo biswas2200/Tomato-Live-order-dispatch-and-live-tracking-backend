@@ -6,14 +6,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.tomatolive.backend.IntegrationTest;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.Role;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** From READY to an offer, one step at a time. The background loops are off here. */
 class DispatchWorkerTest extends IntegrationTest {
@@ -26,6 +32,9 @@ class DispatchWorkerTest extends IntegrationTest {
 
 	@Autowired
 	DeadlineSource deadlines;
+
+	@Autowired
+	TransactionTemplate transactions;
 
 	private UUID outlet;
 	private CurrentUser nancy;
@@ -179,6 +188,72 @@ class DispatchWorkerTest extends IntegrationTest {
 	}
 
 	@Test
+	void aRiderAnotherWorkerIsHandlingIsSkippedWithoutWaiting() throws Exception {
+		CurrentUser busy = riderAt(200);
+		CurrentUser next = riderAt(400);
+		UUID order = makeReady();
+
+		whileLocked(busy, () -> {
+			CompletableFuture<Boolean> work = CompletableFuture.supplyAsync(worker::runOnce);
+			assertThat(work).succeedsWithin(Duration.ofSeconds(3)).isEqualTo(true);
+		});
+
+		assertThat(offeredTo(order)).containsExactly(next.id());
+	}
+
+	@Test
+	void choosingARiderSurvivesPingsAndAcceptsAtTheSameMoment() throws Exception {
+		IntStream.range(0, 10).forEach(i -> riderAt(200 + i));
+		for (int i = 0; i < 150; i++) {
+			makeReady();
+		}
+		AtomicBoolean busy = new AtomicBoolean(true);
+		AtomicInteger jobsHandled = new AtomicInteger();
+		try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+			for (int thread = 0; thread < 4; thread++) {
+				threads.submit(() -> {
+					while (busy.get()) {
+						jdbc.sql("UPDATE rider_locations SET last_seen_at = now()").update();
+						jdbc.sql("UPDATE riders SET active_count = 1 - active_count").update();
+						jdbc.sql("DELETE FROM offers").update();
+					}
+				});
+			}
+			List<Callable<Integer>> workers = IntStream.range(0, 4).<Callable<Integer>>mapToObj(i -> () -> {
+				while (worker.runOnce()) {
+					jobsHandled.incrementAndGet();
+				}
+				return jobsHandled.get();
+			}).toList();
+			try {
+				for (var result : threads.invokeAll(workers)) {
+					assertThat(result).succeedsWithin(Duration.ofSeconds(1));
+				}
+			}
+			finally {
+				busy.set(false);
+			}
+		}
+		assertThat(jobsHandled.get()).as("every order was looked at").isGreaterThanOrEqualTo(150);
+	}
+
+	@Test
+	void theOnlyRiderIsWaitedForInsteadOfGivingUp() throws Exception {
+		CurrentUser only = riderAt(200);
+		UUID order = makeReady();
+		jdbc.sql("UPDATE orders SET ready_at = now() - interval '301 seconds'").update();
+		AtomicReference<CompletableFuture<Boolean>> work = new AtomicReference<>();
+
+		whileLocked(only, () -> {
+			work.set(CompletableFuture.supplyAsync(worker::runOnce));
+			assertThat(work.get()).failsWithin(Duration.ofMillis(500));
+		});
+
+		assertThat(work.get()).succeedsWithin(Duration.ofSeconds(3)).isEqualTo(true);
+		assertThat(offeredTo(order)).containsExactly(only.id());
+	}
+
+	@Test
 	void theNextDeadlineComesFromTheEarliestLiveOffer() {
 		assertThat(deadlines.untilNext()).isEmpty();
 		CurrentUser rider = riderAt(200);
@@ -198,6 +273,14 @@ class DispatchWorkerTest extends IntegrationTest {
 		CurrentUser rider = insertRider(outlet, 2);
 		placeRider(rider, metresNorth);
 		return rider;
+	}
+
+	/** Holds the rider's row, as another worker does while it makes an offer. */
+	private void whileLocked(CurrentUser rider, Runnable action) {
+		transactions.executeWithoutResult(status -> {
+			jdbc.sql("SELECT id FROM riders WHERE id = ? FOR NO KEY UPDATE").param(rider.id()).query(UUID.class).single();
+			action.run();
+		});
 	}
 
 	private void skipTheWait() {

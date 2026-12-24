@@ -8,6 +8,8 @@ import com.tomatolive.backend.orders.UnassignedOrders.UnassignedOrder;
 import com.tomatolive.backend.outlets.OutletDirectory;
 import com.tomatolive.backend.outlets.OutletView;
 import com.tomatolive.backend.riders.RiderCapacity;
+import com.tomatolive.backend.riders.RiderCapacity.LockedRider;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -61,13 +63,15 @@ class DispatchWorker {
 			return true;
 		}
 		OutletView outlet = outlets.get(order.get().outletId());
-		Optional<UUID> rider = candidates.findNearest(job.getOrderId(), outlet.fleetId(), outlet.location(),
+		List<UUID> riders = candidates.findNearest(job.getOrderId(), outlet.fleetId(), outlet.location(),
 				job.getRadiusMetres());
-		if (rider.isEmpty()) {
+		if (riders.isEmpty()) {
 			retryOrGiveUp(job, order.get());
+			return true;
 		}
-		else if (capacity.lockFreePlaces(rider.get()) > offers.countLive(rider.get())) {
-			offers.open(UUID.randomUUID(), job.getOrderId(), rider.get(), properties.offerWindow().toMillis() / 1000.0);
+		LockedRider rider = capacity.lockFirst(riders);
+		if (rider.freePlaces() > offers.countLive(rider.id())) {
+			offers.open(UUID.randomUUID(), job.getOrderId(), rider.id(), properties.offerWindow().toMillis() / 1000.0);
 			jobs.finish(job.getId());
 			events.publishEvent(new OfferOpened());
 		}
