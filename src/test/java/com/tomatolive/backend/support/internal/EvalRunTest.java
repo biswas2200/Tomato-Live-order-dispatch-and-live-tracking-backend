@@ -93,7 +93,7 @@ class EvalRunTest {
 	}
 
 	private EvalRun run(String only, Path recordings) throws Exception {
-		EvalRun run = new EvalRun(EvalCases.load(), "stand-in");
+		EvalRun run = new EvalRun(EvalCases.load(), "stand-in", null);
 		try (ModelRecorder recorder = new ModelRecorder("http://127.0.0.1:" + provider.getAddress().getPort(), recordings, false)) {
 			run.ask(recorder, "test-key", only);
 		}

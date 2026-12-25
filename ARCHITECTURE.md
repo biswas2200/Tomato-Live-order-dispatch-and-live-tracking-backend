@@ -265,12 +265,17 @@ sentences answer. The `status` field always comes from the database. The cost:
 the check knows typical English phrases, not every possible false sentence, and
 the customer's question is sent to the provider.
 
-**Measuring the support answers.** `scripts/eval-support.sh` asks 33 questions
+**Measuring the support answers.** `scripts/eval-support.sh` asks 43 questions
 through the real code and judges ten separate parts, such as tool choice, status,
 numbers, reasons, speed and our own check. Each mistake names the place to fix.
 Replies are recorded, so a second run costs nothing unless the instructions, tools
 or model changed. The judge knows only wordings somebody thought of, so the report
 also lists every answer for a person to read.
+
+**No thinking before the answer.** Gemma 4 on Cloudflare thinks before every call
+unless `enable_thinking` is false. Measured on 33 questions: a middle time of 8.8
+seconds with thinking and 1.6 without, for a third of the cost. Without thinking it
+skipped the tools more often, so the first call asks for a tool explicitly.
 
 **Few model calls.** One question needs two calls: the model asks for a tool,
 then answers. The third and last call may only answer. An answer is remembered for

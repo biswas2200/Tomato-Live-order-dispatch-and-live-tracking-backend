@@ -24,6 +24,15 @@ services:
         generateValue: true
       - key: EVAL_ENABLED
         value: "true"
+      # The language model for support answers. Without all three, fixed sentences answer.
+      - key: SUPPORT_MODEL_URL
+        sync: false
+      - key: SUPPORT_MODEL_KEY
+        sync: false
+      - key: SUPPORT_MODEL_NAME
+        value: "@cf/google/gemma-4-26b-a4b-it"
+      - key: SUPPORT_MODEL_THINKING
+        value: "false"
       # Render sits behind Cloudflare, which overwrites this header.
       - key: CLIENT_ADDRESS_HEADER
         value: CF-Connecting-IP

@@ -31,13 +31,16 @@ class EvalRun {
 
 	private final EvalCases all;
 	private final String model;
+	private final Boolean thinking;
 	private final JsonMapper json = JsonMapper.builder().build();
 	final List<Result> results = new ArrayList<>();
 	private String stopped = "";
 
-	EvalRun(EvalCases all, String model) {
+	/** @param thinking null to leave it to the provider */
+	EvalRun(EvalCases all, String model, Boolean thinking) {
 		this.all = all;
 		this.model = model;
+		this.thinking = thinking;
 	}
 
 	/** @param only a case id or an area, empty for everything */
@@ -45,7 +48,7 @@ class EvalRun {
 		// More time than the real limit: a slow answer should be reported as slow, not lost.
 		ModelAnswerer answerer = new ModelAnswerer(new TemplateAnswerer(),
 				new ModelProperties(recorder.url(), model, key, Duration.ofSeconds(60), Duration.ofNanos(1),
-						Duration.ofMinutes(1), 1000, new Limit(1000, Duration.ofSeconds(1))), json);
+						Duration.ofMinutes(1), 1000, new Limit(1000, Duration.ofSeconds(1)), thinking), json);
 		int failedInARow = 0;
 		try {
 			for (EvalCases.Case question : all.cases()) {
@@ -102,7 +105,7 @@ class EvalRun {
 		}
 		long millis = calls.stream().mapToLong(Call::millis).sum();
 		if (millis > TIME_LIMIT) {
-			problems.add(new Problem(Dimension.SPEED, millis / 1000 + " seconds, the application waits 8"));
+			problems.add(new Problem(Dimension.SPEED, String.format(Locale.ROOT, "%.1f seconds,", millis / 1000.0) + " the application waits 8"));
 		}
 		boolean used = "model".equals(shown.answeredBy());
 		if (used && modelMisleads) {
@@ -142,7 +145,7 @@ class EvalRun {
 		StringBuilder out = new StringBuilder();
 		long misled = results.stream().filter(Result::misled).count();
 		long clean = results.stream().filter(result -> result.problems().isEmpty()).count();
-		line(out, "SUPPORT ANSWERS: EVALUATION OF " + model);
+		line(out, "SUPPORT ANSWERS: EVALUATION OF " + model + ", thinking " + (thinking == null ? "as the provider likes" : thinking ? "on" : "off"));
 		line(out, "");
 		line(out, "RESULT");
 		if (results.isEmpty()) {

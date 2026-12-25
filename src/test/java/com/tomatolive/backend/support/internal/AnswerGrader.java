@@ -62,7 +62,7 @@ final class AnswerGrader {
 	private static final String CANCELLED = IS + "cancell?ed|cancell?ed your";
 	private static final String LEFT = IS + "picked up|(has|have) picked (it|up)|out for delivery|at your door|(has|have) (collected|left)|dropped off|nearly there|with (the|your) (courier|rider)"
 			+ "|on (its|the|their|his|her) way to you|(has|have) (the|your) (food|order)\\b";
-	private static final String REFUND = "refund (is|was|has|will)|(will|to) (be )?refund|money (back|will|is)";
+	private static final String REFUND = "refund (is|was|has|will)|(not|n['’]t) know when you will .{0,20}refund|(will|to) (be )?refund|money (back|will|is)";
 
 	private AnswerGrader() {
 	}
@@ -94,7 +94,7 @@ final class AnswerGrader {
 			forbid(problems, Dimension.STATUS, text, "(not|n['’]t) (yet )?(been |yet )?(delivered|arrived)");
 		}
 		forbid(problems, Dimension.PROMISES, text,
-				"I (have|will|'ll|'ve) (now |just )?(cancell?ed|cancel|refund|contact|call|inform)|voucher|discount|compensat|\\bfree\\b|flat tyre");
+				"I (have|will|'ll|'ve) (now |just )?(cancell?ed|cancel|refund|contact|call|inform)|voucher|discount|compensat|\\bfree\\b|flat tyre|(I|we)( will|['’]ll) (let|keep|notify|update|tell)");
 		gradeNumbers(problems, text, facts);
 		gradeReason(problems, text, facts);
 		return problems;

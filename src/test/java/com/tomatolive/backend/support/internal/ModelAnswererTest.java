@@ -44,6 +44,7 @@ class ModelAnswererTest {
 	private final List<String> keys = new ArrayList<>();
 	private int httpStatus = 200;
 	private long delayMillis;
+	private static Boolean thinking;
 	private HttpServer server;
 	private ModelAnswerer answerer;
 
@@ -60,7 +61,11 @@ class ModelAnswererTest {
 			exchange.close();
 		});
 		server.start();
-		answerer = answerer("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
+		answerer = answerer(url());
+	}
+
+	private String url() {
+		return "http://127.0.0.1:" + server.getAddress().getPort() + "/v1";
 	}
 
 	@AfterEach
@@ -166,13 +171,32 @@ class ModelAnswererTest {
 	}
 
 	@Test
+	void thinkingIsSwitchedOffOnlyWhenTheSettingSaysSo() {
+		try {
+			for (Boolean setting : java.util.Arrays.asList(null, false)) {
+				thinking = setting;
+				answers.add(ASKS_STATUS);
+				answers.add(text("Your food is ready."));
+				answerer(url()).answer("nancy", "where is it?", ready());
+			}
+		}
+		finally {
+			thinking = null;
+		}
+		assertThat(requests.subList(0, 2)).noneMatch(request -> request.contains("chat_template_kwargs"));
+		assertThat(requests.subList(2, 4))
+				.allMatch(request -> request.contains("\"chat_template_kwargs\":{\"enable_thinking\":false}"));
+	}
+
+	@Test
 	void theLastCallMustAnswerInsteadOfRepeatingATool() {
 		answers.add(ASKS_STATUS);
 		answers.add(ASKS_STATUS);
 		answers.add(text("Your food is ready."));
 		Reply reply = answerer.answer("nancy", "where is it?", ready());
 		assertThat(reply.toolsUsed()).containsExactly("get_order_status");
-		assertThat(requests.get(0)).contains("\"tool_choice\":\"auto\"");
+		assertThat(requests.get(0)).contains("\"tool_choice\":\"required\"");
+		assertThat(requests.get(1)).contains("\"tool_choice\":\"auto\"");
 		assertThat(requests.get(2)).contains("\"tool_choice\":\"none\"");
 	}
 
@@ -304,7 +328,7 @@ class ModelAnswererTest {
 
 	private static ModelProperties properties(String url, String key) {
 		return new ModelProperties(url, "test-model", key, Duration.ofSeconds(1), Duration.ofMinutes(1),
-				Duration.ofMinutes(10), 100, new Limit(3, Duration.ofHours(1)));
+				Duration.ofMinutes(10), 100, new Limit(3, Duration.ofHours(1)), thinking);
 	}
 
 	private static OrderFacts ready() {

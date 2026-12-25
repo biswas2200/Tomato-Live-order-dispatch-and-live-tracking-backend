@@ -124,6 +124,7 @@ support:
     url: ${SUPPORT_MODEL_URL:}
     name: ${SUPPORT_MODEL_NAME:}
     key: ${SUPPORT_MODEL_KEY:}
+    thinking: ${SUPPORT_MODEL_THINKING:}
     timeout: 8s
     pause: 1m
     cache-for: 10m

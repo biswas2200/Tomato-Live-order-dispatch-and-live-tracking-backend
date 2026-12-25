@@ -20,14 +20,17 @@ final class AnswerCheck {
 	/** Reasons we have no data about. */
 	private static final Pattern GUESS = pattern("traffic|weather|rain|accident|breakdown|busy|tyre|\\btire|\\bfree\\b|discount|voucher|compensat"
 			+ "|\\b(because|due to)\\b[^.!?]{0,40}\\b(kitchen|restaurant|outlet|slow|demand)");
+	/** Nobody acts on what the model promises. */
+	private static final Pattern PROMISE = pattern("\\b(I|we)( will|['’]ll) |\\bkeep you (posted|updated|informed)");
 	/** The model is told to write digits. A number in words cannot be compared, so it is refused. */
-	private static final Pattern TIME_IN_WORDS = pattern("\\b[a-z]+ (more )?(minutes|hours|hour)\\b");
+	private static final Pattern TIME_IN_WORDS = pattern("\\b(an?|one|two|three|four|five|six|seven|eight|nine"
+			+ "|ten|eleven|twelve|[a-z]+teen|twenty|thirty|forty|fifty|sixty|few|couple of|several) (more )?(minutes?|hours?)\\b");
 	private static final Pattern NEGATED = pattern("(not|n['’]t|never)\\s+(yet\\s+)?(been\\s+|be\\s+)?$");
 	private static final Pattern NOT_YET = pattern("\\b(will|to|should|can|gets?)\\s+(be\\s+)?$"
 			+ "|\\b(once|when|until|if|after|as soon as)\\b[^.,!?]*$");
 
 	/** Admitting a limit is always allowed. */
-	private static final Pattern ADMISSION = pattern("\\b(not|n['’]t|cannot|unable to)\\b.{0,30}\\b(know|say|tell|have|see|help|cancel|change)"
+	private static final Pattern ADMISSION = pattern("(\\bnot|n['’]t|\\bcannot|\\bunable to)\\b.{0,30}\\b(know|say|tell|have|see|help|cancel|change)"
 			+ "|\\bno (exact |recorded )?(delay|arrival|estimate|time)|\\bonly help\\b|\\bunknown\\b");
 
 	private static final List<Claim> CLAIMS = List.of(
@@ -58,7 +61,8 @@ final class AnswerCheck {
 	 * first part matters because no list of false phrases is ever complete.
 	 */
 	static boolean agrees(String text, OrderFacts facts, String toolResults) {
-		return saysSomethingTrue(text, facts) && !GUESS.matcher(text).find() && !TIME_IN_WORDS.matcher(text).find()
+		return saysSomethingTrue(text, facts) && !GUESS.matcher(text).find()
+				&& !PROMISE.matcher(text).find() && !TIME_IN_WORDS.matcher(text).find()
 				&& numbers(toolResults).containsAll(numbers(text))
 				&& CLAIMS.stream().allMatch(claim -> claim.holds(text, facts));
 	}
@@ -68,7 +72,7 @@ final class AnswerCheck {
 			return true;
 		}
 		if (facts == null) {
-			return pattern("\\b(no|not|n['’]t)\\b.{0,20}\\border").matcher(text).find();
+			return pattern("(\\bno|\\bnot|n['’]t)\\b.{0,20}\\border").matcher(text).find();
 		}
 		String status = switch (facts.order().status()) {
 			case PLACED -> facts.order().paymentStatus() == PaymentStatus.PAID ? "placed|accept|confirm" : "pay";

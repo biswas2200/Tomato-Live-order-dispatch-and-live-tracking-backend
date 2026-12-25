@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do
     *) sed -n '2,10p' "$0"; exit 2 ;;
   esac
 done
-for name in SUPPORT_MODEL_URL SUPPORT_MODEL_NAME SUPPORT_MODEL_KEY; do
+for name in SUPPORT_MODEL_URL SUPPORT_MODEL_NAME SUPPORT_MODEL_KEY SUPPORT_MODEL_THINKING; do
   if [ -z "${!name:-}" ] && [ -f "$file" ]; then
     line=$(grep -m1 "^$name=" "$file" || true)
     printf -v "$name" '%s' "${line#*=}"

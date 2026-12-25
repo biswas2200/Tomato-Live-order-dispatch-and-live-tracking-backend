@@ -16,11 +16,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param cacheFor  how long an answer is remembered
  * @param cacheSize the most answers remembered
  * @param perPerson how many questions of one person may reach the model
+ * @param thinking  whether the model may think before it writes. Empty leaves it to the provider
  */
 @ConfigurationProperties("support.model")
 record ModelProperties(String url, String name, String key, @DefaultValue("8s") Duration timeout,
 		@DefaultValue("1m") Duration pause, @DefaultValue("10m") Duration cacheFor,
-		@DefaultValue("1000") int cacheSize, Limit perPerson) {
+		@DefaultValue("1000") int cacheSize, Limit perPerson, Boolean thinking) {
 
 	boolean isComplete() {
 		return isSet(url) && isSet(name) && isSet(key);

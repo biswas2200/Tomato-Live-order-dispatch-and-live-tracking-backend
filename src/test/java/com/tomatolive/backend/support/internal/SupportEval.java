@@ -11,7 +11,8 @@ class SupportEval {
 	void evaluate() throws Exception {
 		Path folder = Path.of(".support-eval");
 		String key = setting("SUPPORT_MODEL_KEY");
-		EvalRun run = new EvalRun(EvalCases.load(), setting("SUPPORT_MODEL_NAME"));
+		EvalRun run = new EvalRun(EvalCases.load(), setting("SUPPORT_MODEL_NAME"),
+				setting("SUPPORT_MODEL_THINKING").isEmpty() ? null : Boolean.valueOf(setting("SUPPORT_MODEL_THINKING")));
 		if (!key.isEmpty()) {
 			boolean fresh = !setting("EVAL_FRESH").isEmpty();
 			try (ModelRecorder recorder = new ModelRecorder(setting("SUPPORT_MODEL_URL"), folder.resolve("recordings"), fresh)) {
