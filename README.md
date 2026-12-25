@@ -92,7 +92,7 @@ awake without waking the database.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
 - `EVAL_ENABLED`: `true` turns on `POST /api/eval/actors`. Default `false`. Anybody can call it, so use it for tests only.
 - `CLIENT_ADDRESS_HEADER`: the header in which the proxy in front puts the caller's address, `CF-Connecting-IP` on Render. Leave it out when callers connect directly.
-- `SUPPORT_MODEL_URL`, `SUPPORT_MODEL_NAME`, `SUPPORT_MODEL_KEY`: the language model for support answers, see `.env.example`. Without them only fixed sentences are used. The log shows the calls, tokens and saved questions.
+- `SUPPORT_MODEL_URL`, `SUPPORT_MODEL_NAME`, `SUPPORT_MODEL_KEY`: the language model for support answers, see `.env.example`. Without them only fixed sentences are used. The log shows the calls, tokens and saved questions. `scripts/eval-support.sh` measures the answers.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin at start.
 - `SERVER_PORT`: default 8080. Without it, `PORT` is used, which many hosts set.
 

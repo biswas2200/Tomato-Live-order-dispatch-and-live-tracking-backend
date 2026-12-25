@@ -119,6 +119,8 @@ class ModelAnswererTest {
 			"It will arrive in 5 minutes.",
 			"You will get a refund.",
 			"The rider is stuck in traffic.",
+			"It has not been picked up yet.",
+			"Please be patient.",
 			"" })
 	void anInventedAnswerIsNotUsed(String invented) {
 		answers.add(ASKS_STATUS);
@@ -128,7 +130,7 @@ class ModelAnswererTest {
 
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', textBlock = """
-			READY     | It has not been picked up yet.
+			READY     | Your food is ready. It has not been picked up yet.
 			READY     | It hasn't been delivered yet, but your food is ready.
 			READY     | It will be delivered in about 12 minutes.
 			PICKED_UP | Your food was picked up and is on its way to you.

@@ -257,12 +257,20 @@ Its accuracy has not been measured.
 
 **Support answers: a model words them, the database decides them.** The model
 sees no order data until it calls a tool. The tools take no arguments, so it
-cannot ask about another order. Its answer is used only if it called a tool, and
-if the states, numbers and refunds it mentions agree with what the tool returned.
+cannot ask about another order. Its answer is used only if it called a tool, says
+something true about this order or admits a limit, and mentions no state, number,
+reason or refund that differs from what the tool returned.
 Otherwise, and when the provider is slow, down or out of free calls, fixed
 sentences answer. The `status` field always comes from the database. The cost:
 the check knows typical English phrases, not every possible false sentence, and
 the customer's question is sent to the provider.
+
+**Measuring the support answers.** `scripts/eval-support.sh` asks 33 questions
+through the real code and judges ten separate parts, such as tool choice, status,
+numbers, reasons, speed and our own check. Each mistake names the place to fix.
+Replies are recorded, so a second run costs nothing unless the instructions, tools
+or model changed. The judge knows only wordings somebody thought of, so the report
+also lists every answer for a person to read.
 
 **Few model calls.** One question needs two calls: the model asks for a tool,
 then answers. The third and last call may only answer. An answer is remembered for
