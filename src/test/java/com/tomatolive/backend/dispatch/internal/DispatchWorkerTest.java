@@ -214,7 +214,11 @@ class DispatchWorkerTest extends IntegrationTest {
 				threads.submit(() -> {
 					while (busy.get()) {
 						jdbc.sql("UPDATE rider_locations SET last_seen_at = now()").update();
-						jdbc.sql("UPDATE riders SET active_count = 1 - active_count").update();
+						// One at a time: two statements that each change every rider could
+						// block each other in a circle, which the application never does.
+						synchronized (busy) {
+							jdbc.sql("UPDATE riders SET active_count = 1 - active_count").update();
+						}
 						jdbc.sql("DELETE FROM offers").update();
 					}
 				});
