@@ -12,21 +12,21 @@ import java.util.function.LongSupplier;
  * whole burst is available again. Every call moves that time forward by one
  * interval, and a call that would move it too far ahead is refused.
  */
-class RateLimiter {
+public class RateLimiter {
 
 	private final long interval;
 	private final long furthestAhead;
 	private final LongSupplier nanoClock;
 	private final ConcurrentMap<String, Long> fullAgainAt = new ConcurrentHashMap<>();
 
-	RateLimiter(Limit limit, LongSupplier nanoClock) {
+	public RateLimiter(Limit limit, LongSupplier nanoClock) {
 		this.interval = limit.every().toNanos();
 		this.furthestAhead = Math.multiplyExact(interval, limit.burst());
 		this.nanoClock = nanoClock;
 	}
 
 	/** Counts one call. Returns nothing when it is allowed, or else how long to wait. */
-	Optional<Duration> take(String key) {
+	public Optional<Duration> take(String key) {
 		long now = nanoClock.getAsLong();
 		long[] wait = new long[1];
 		fullAgainAt.compute(key, (k, stored) -> {
@@ -44,7 +44,7 @@ class RateLimiter {
 	}
 
 	/** Frees the memory of keys that have their whole burst again. */
-	void dropIdle() {
+	public void dropIdle() {
 		long now = nanoClock.getAsLong();
 		fullAgainAt.values().removeIf(time -> time - now <= 0);
 	}

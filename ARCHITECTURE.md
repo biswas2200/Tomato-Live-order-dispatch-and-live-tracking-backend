@@ -264,6 +264,14 @@ sentences answer. The `status` field always comes from the database. The cost:
 the check knows typical English phrases, not every possible false sentence, and
 the customer's question is sent to the provider.
 
+**Few model calls.** One question needs two calls: the model asks for a tool,
+then answers. The third and last call may only answer. An answer is remembered for
+10 minutes under the question and everything the tools return, so any change of
+the order leads to a new answer. Equal questions at the same moment share one
+answer. One person gets 10 answers from the model, then one a minute, and fixed
+sentences beyond that. A cache by similar meaning was rejected: "was it picked
+up?" and "was it delivered?" are similar and need different answers.
+
 **Tokens for one hour, no refresh.** Simple and without a session table. The
 cost: a token cannot be withdrawn before it ends.
 

@@ -22,7 +22,7 @@ class TemplateAnswerer implements SupportAnswerer {
 			Pattern.CASE_INSENSITIVE);
 
 	@Override
-	public Reply answer(String question, OrderFacts facts) {
+	public Reply answer(String person, String question, OrderFacts facts) {
 		boolean late = LATE.matcher(question).find();
 		if (!late && !WHERE.matcher(question).find()) {
 			return reply("I can only help with order status and delays.");
@@ -35,7 +35,7 @@ class TemplateAnswerer implements SupportAnswerer {
 	}
 
 	private static Reply reply(String text) {
-		return new Reply(text, "template", List.of());
+		return new Reply(text, "template", List.of(), false);
 	}
 
 	static String status(OrderView order) {

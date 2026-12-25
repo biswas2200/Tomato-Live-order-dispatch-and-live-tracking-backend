@@ -1,5 +1,6 @@
 package com.tomatolive.backend.support.internal;
 
+import com.tomatolive.backend.shared.RateLimitProperties.Limit;
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
@@ -12,10 +13,14 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param url     the address up to and without "/chat/completions"
  * @param timeout the longest time for one question, over all calls
  * @param pause   how long to use only fixed sentences after the provider failed
+ * @param cacheFor  how long an answer is remembered
+ * @param cacheSize the most answers remembered
+ * @param perPerson how many questions of one person may reach the model
  */
 @ConfigurationProperties("support.model")
 record ModelProperties(String url, String name, String key, @DefaultValue("8s") Duration timeout,
-		@DefaultValue("1m") Duration pause) {
+		@DefaultValue("1m") Duration pause, @DefaultValue("10m") Duration cacheFor,
+		@DefaultValue("1000") int cacheSize, Limit perPerson) {
 
 	boolean isComplete() {
 		return isSet(url) && isSet(name) && isSet(key);

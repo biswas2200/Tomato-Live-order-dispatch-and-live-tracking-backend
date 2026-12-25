@@ -27,23 +27,23 @@ class SupportService {
 
 	/** The answer together with the facts behind it. Unknown facts are null. */
 	record Answer(String answer, UUID orderId, OrderStatus status, Long etaSeconds, DelayLabel delayLabel,
-			String answeredBy, List<String> toolsUsed) {
+			String answeredBy, List<String> toolsUsed, boolean cached) {
 	}
 
 	/** @param orderId null to ask about the person's latest order */
 	Answer ask(CurrentUser user, String question, UUID orderId) {
 		OrderView order = orderId == null ? orders.latestOf(user.id()).orElse(null) : orders.get(user, orderId);
 		if (order == null) {
-			Reply reply = answerer.answer(question, null);
-			return new Answer(reply.text(), null, null, null, null, reply.answeredBy(), reply.toolsUsed());
+			Reply reply = answerer.answer(user.id().toString(), question, null);
+			return new Answer(reply.text(), null, null, null, null, reply.answeredBy(), reply.toolsUsed(), reply.cached());
 		}
 		// Without a drop-off point only the way to the outlet is known, which is no arrival time.
 		OrderFacts facts = new OrderFacts(order, order.dropoff() == null ? null : eta.of(order).orElse(null),
 				delays.of(order).orElse(null));
-		Reply reply = answerer.answer(question, facts);
+		Reply reply = answerer.answer(user.id().toString(), question, facts);
 		return new Answer(reply.text(), order.id(), order.status(),
 				facts.eta() == null ? null : facts.eta().toSeconds(), facts.delay(), reply.answeredBy(),
-				reply.toolsUsed());
+				reply.toolsUsed(), reply.cached());
 	}
 
 }

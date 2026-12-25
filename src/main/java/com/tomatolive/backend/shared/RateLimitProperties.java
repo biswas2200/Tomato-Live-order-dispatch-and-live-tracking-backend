@@ -13,12 +13,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *                      that callers connect directly. Set it only behind a proxy that overwrites it.
  */
 @ConfigurationProperties("rate-limit")
-record RateLimitProperties(Limit person, Limit address, Limit login, String addressHeader) {
+public record RateLimitProperties(Limit person, Limit address, Limit login, String addressHeader) {
 
 	/** At most "burst" calls at once, and one more each time "every" has passed. */
-	record Limit(int burst, Duration every) {
+	public record Limit(int burst, Duration every) {
 
-		Limit {
+		public Limit {
 			if (burst < 1 || !every.isPositive()) {
 				throw new IllegalArgumentException("A rate limit needs a burst of at least 1 and a positive interval.");
 			}

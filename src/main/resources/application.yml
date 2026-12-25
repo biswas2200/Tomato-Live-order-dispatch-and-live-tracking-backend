@@ -126,6 +126,11 @@ support:
     key: ${SUPPORT_MODEL_KEY:}
     timeout: 8s
     pause: 1m
+    cache-for: 10m
+    cache-size: 1000
+    per-person:
+      burst: 10
+      every: 1m
 
 springdoc:
   api-docs:

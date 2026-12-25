@@ -7,6 +7,7 @@ import com.tomatolive.backend.delays.DelayLabel;
 import com.tomatolive.backend.orders.OrderStatus;
 import com.tomatolive.backend.orders.OrderView;
 import com.tomatolive.backend.orders.PaymentStatus;
+import com.tomatolive.backend.shared.RateLimitProperties.Limit;
 import com.tomatolive.backend.support.OrderFacts;
 import com.tomatolive.backend.support.SupportAnswerer.Reply;
 import java.io.IOException;
@@ -20,6 +21,9 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,7 +73,7 @@ class ModelAnswererTest {
 		answers.add(ASKS_STATUS);
 		answers.add(text("Good news! Your food is ready and your rider should reach you in about 12 minutes."));
 
-		Reply reply = answerer.answer("mera khana kahan hai?", ready());
+		Reply reply = answerer.answer("nancy", "mera khana kahan hai?", ready());
 
 		assertThat(reply.text()).startsWith("Good news!");
 		assertThat(reply.answeredBy()).isEqualTo("model");
@@ -84,7 +88,7 @@ class ModelAnswererTest {
 	void theDelayReasonComesFromItsOwnTool() {
 		answers.add(call("get_delay_reason"));
 		answers.add(text("Several riders could not take your order, sorry about that."));
-		Reply reply = answerer.answer("why so late", facts(OrderStatus.READY, null, DelayLabel.NO_RIDER_AVAILABLE));
+		Reply reply = answerer.answer("nancy", "why so late", facts(OrderStatus.READY, null, DelayLabel.NO_RIDER_AVAILABLE));
 		assertThat(reply.toolsUsed()).containsExactly("get_delay_reason");
 		assertThat(requests.get(1)).contains("NO_RIDER_AVAILABLE");
 	}
@@ -94,7 +98,7 @@ class ModelAnswererTest {
 		OrderFacts facts = ready();
 		answers.add(ASKS_STATUS);
 		answers.add(text("Your food is ready."));
-		answerer.answer("where is it?", facts);
+		answerer.answer("nancy", "where is it?", facts);
 		assertThat(String.join("", requests)).doesNotContain(facts.order().id().toString())
 				.doesNotContain(facts.order().customerId().toString())
 				.doesNotContain(facts.order().riderId().toString());
@@ -103,7 +107,7 @@ class ModelAnswererTest {
 	@Test
 	void anAnswerWithoutAToolCallIsNotUsed() {
 		answers.add(text("Your food is ready."));
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 	}
 
 	@ParameterizedTest
@@ -119,7 +123,7 @@ class ModelAnswererTest {
 	void anInventedAnswerIsNotUsed(String invented) {
 		answers.add(ASKS_STATUS);
 		answers.add(text(invented));
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 	}
 
 	@ParameterizedTest
@@ -134,7 +138,7 @@ class ModelAnswererTest {
 	void trueAnswersAreUsed(OrderStatus status, String answer) {
 		answers.add(ASKS_STATUS);
 		answers.add(text(answer));
-		Reply reply = answerer.answer("where is it?",
+		Reply reply = answerer.answer("nancy", "where is it?",
 				facts(status, status == OrderStatus.READY ? Duration.ofMinutes(12) : null, null));
 		assertThat(reply.text()).isEqualTo(answer);
 	}
@@ -143,34 +147,45 @@ class ModelAnswererTest {
 	void aFalseDenialIsNotUsed() {
 		answers.add(ASKS_STATUS);
 		answers.add(text("Your order has not been delivered."));
-		assertThat(answerer.answer("where is it?", facts(OrderStatus.DELIVERED, null, null)).answeredBy())
+		assertThat(answerer.answer("nancy", "where is it?", facts(OrderStatus.DELIVERED, null, null)).answeredBy())
 				.isEqualTo("template");
 	}
 
 	@Test
 	void anUnknownToolOrEndlessToolCallsEndInTheFixedAnswer() {
 		answers.add(call("cancel_order"));
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 		for (int i = 0; i < 10; i++) {
 			answers.add(ASKS_STATUS);
 		}
 		requests.clear();
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 		assertThat(requests).hasSizeLessThanOrEqualTo(3);
+	}
+
+	@Test
+	void theLastCallMustAnswerInsteadOfRepeatingATool() {
+		answers.add(ASKS_STATUS);
+		answers.add(ASKS_STATUS);
+		answers.add(text("Your food is ready."));
+		Reply reply = answerer.answer("nancy", "where is it?", ready());
+		assertThat(reply.toolsUsed()).containsExactly("get_order_status");
+		assertThat(requests.get(0)).contains("\"tool_choice\":\"auto\"");
+		assertThat(requests.get(2)).contains("\"tool_choice\":\"none\"");
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = { "not json", "{}", "{\"choices\": []}", "null" })
 	void aBrokenReplyEndsInTheFixedAnswer(String broken) {
 		answers.add(broken);
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 	}
 
 	@Test
 	void afterAFailureTheModelIsLeftAloneForAWhile() {
 		httpStatus = 429;
-		assertFixed(answerer.answer("where is it?", ready()));
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 		assertThat(requests).hasSize(1);
 	}
 
@@ -178,29 +193,116 @@ class ModelAnswererTest {
 	void aSlowModelIsNotWaitedFor() {
 		delayMillis = 3000;
 		Instant start = Instant.now();
-		assertFixed(answerer.answer("where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
 		assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(2));
 	}
 
 	@Test
 	void withoutSettingsNothingIsCalled() {
-		assertFixed(answerer("").answer("where is it?", ready()));
+		assertFixed(answerer("").answer("nancy", "where is it?", ready()));
 		assertThat(requests).isEmpty();
 	}
 
 	@Test
+	void aRepeatedQuestionNeedsNoCall() {
+		answers.add(ASKS_STATUS);
+		answers.add(text("Your food is ready."));
+		Reply first = answerer.answer("nancy", "Where is my order?", ready());
+		Reply again = answerer.answer("patrick", "  where is  my ORDER ", ready());
+		assertThat(requests).hasSize(2);
+		assertThat(first.cached()).isFalse();
+		assertThat(again).isEqualTo(new Reply("Your food is ready.", "model", List.of("get_order_status"), true));
+	}
+
+	@Test
+	void anyChangedFactIsANewQuestion() {
+		List<OrderFacts> all = List.of(facts(OrderStatus.READY, null, null), facts(OrderStatus.PICKED_UP, null, null),
+				facts(OrderStatus.READY, Duration.ofMinutes(5), null), facts(OrderStatus.READY, Duration.ofMinutes(6), null),
+				facts(OrderStatus.READY, null, DelayLabel.PICKUP_DELAY));
+		for (OrderFacts facts : all) {
+			answers.add(ASKS_STATUS);
+			answers.add(text("Thanks for asking."));
+			answerer.answer("person " + facts.order().id(), "where is it?", facts);
+		}
+		assertThat(requests).hasSize(2 * all.size());
+	}
+
+	@Test
+	void peopleAskingTheSameAtOnceShareOneAnswer() throws Exception {
+		delayMillis = 200;
+		answers.add(ASKS_STATUS);
+		answers.add(text("Your food is ready."));
+		List<Callable<Reply>> calls = IntStream.range(0, 20)
+				.<Callable<Reply>>mapToObj(i -> () -> answerer.answer("person " + i, "where is it?", ready())).toList();
+		try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+			assertThat(threads.invokeAll(calls).stream().map(f -> f.resultNow()))
+					.allMatch(reply -> reply.text().equals("Your food is ready."))
+					.filteredOn(reply -> !reply.cached()).hasSize(1);
+		}
+		assertThat(requests).hasSize(2);
+	}
+
+	@Test
+	void aRefusedAnswerIsNotAskedForAgain() {
+		answers.add(ASKS_STATUS);
+		answers.add(text("Your order was delivered."));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
+		assertFixed(answerer.answer("nancy", "where is it?", ready()));
+		assertThat(requests).hasSize(2);
+	}
+
+	@Test
+	void rememberedAnswersWorkWhileTheProviderIsDown() {
+		answers.add(ASKS_STATUS);
+		answers.add(text("Your food is ready."));
+		answerer.answer("nancy", "where is it?", ready());
+		httpStatus = 500;
+		assertFixed(answerer.answer("nancy", "where is my food?", ready()));
+		assertThat(answerer.answer("nancy", "where is it?", ready()).answeredBy()).isEqualTo("model");
+	}
+
+	@Test
+	void aPersonOverTheLimitGetsFixedAnswersAndOthersDoNot() {
+		for (int i = 0; i < 5; i++) {
+			answers.add(ASKS_STATUS);
+			answers.add(text("Your food is ready."));
+		}
+		for (int i = 0; i < 3; i++) {
+			assertThat(answerer.answer("nancy", "where is it? " + i, ready()).answeredBy()).isEqualTo("model");
+		}
+		assertFixed(answerer.answer("nancy", "where is it? 3", ready()));
+		assertThat(answerer.answer("nancy", "where is it? 0", ready()).cached()).isTrue();
+		assertThat(answerer.answer("patrick", "where is it? 4", ready()).answeredBy()).isEqualTo("model");
+	}
+
+	@Test
+	void usageIsCounted() {
+		answers.add(ASKS_STATUS.replaceFirst("\\{", "{\"usage\": {\"prompt_tokens\": 300, \"completion_tokens\": 20}, "));
+		answers.add(text("Your food is ready.").replaceFirst("\\{",
+				"{\"usage\": {\"prompt_tokens\": 400, \"completion_tokens\": 30}, "));
+		answerer.answer("nancy", "where is it?", ready());
+		answerer.answer("nancy", "where is it?", ready());
+		assertThat(answerer.usage()).hasToString(
+				"asked=1 remembered=1 limited=0 refused=0 failed=0 calls=2 input_tokens=700 output_tokens=50");
+	}
+
+	@Test
 	void theKeyIsNeverPrinted() {
-		assertThat(new ModelProperties("http://x", "m", "secret-key", Duration.ofSeconds(1), Duration.ofSeconds(1)))
+		assertThat(properties("http://x", "secret-key"))
 				.asString().doesNotContain("secret-key");
 	}
 
 	private static void assertFixed(Reply reply) {
-		assertThat(reply).isEqualTo(new Reply(FIXED, "template", List.of()));
+		assertThat(reply).isEqualTo(new Reply(FIXED, "template", List.of(), false));
 	}
 
 	private static ModelAnswerer answerer(String url) {
-		return new ModelAnswerer(new TemplateAnswerer(), new ModelProperties(url, "test-model", "test-key",
-				Duration.ofSeconds(1), Duration.ofMinutes(1)), JsonMapper.builder().build());
+		return new ModelAnswerer(new TemplateAnswerer(), properties(url, "test-key"), JsonMapper.builder().build());
+	}
+
+	private static ModelProperties properties(String url, String key) {
+		return new ModelProperties(url, "test-model", key, Duration.ofSeconds(1), Duration.ofMinutes(1),
+				Duration.ofMinutes(10), 100, new Limit(3, Duration.ofHours(1)));
 	}
 
 	private static OrderFacts ready() {
