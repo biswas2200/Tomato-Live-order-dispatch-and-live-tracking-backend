@@ -44,6 +44,7 @@ class SupportServiceTest extends IntegrationTest {
 		ask("Where is my order?", order).andExpect(status().isOk())
 				.andExpect(jsonPath("$.answer").value(containsString(expected)))
 				.andExpect(jsonPath("$.status").value(state))
+				.andExpect(jsonPath("$.answered_by").value("template"))
 				.andExpect(jsonPath("$.order_id").value(order.toString()));
 	}
 

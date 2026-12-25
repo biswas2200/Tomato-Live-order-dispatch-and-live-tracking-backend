@@ -8,7 +8,9 @@ import com.tomatolive.backend.orders.OrderView;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.support.OrderFacts;
 import com.tomatolive.backend.support.SupportAnswerer;
+import com.tomatolive.backend.support.SupportAnswerer.Reply;
 import com.tomatolive.backend.tracking.OrderEta;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,20 +26,24 @@ class SupportService {
 	private final SupportAnswerer answerer;
 
 	/** The answer together with the facts behind it. Unknown facts are null. */
-	record Answer(String answer, UUID orderId, OrderStatus status, Long etaSeconds, DelayLabel delayLabel) {
+	record Answer(String answer, UUID orderId, OrderStatus status, Long etaSeconds, DelayLabel delayLabel,
+			String answeredBy, List<String> toolsUsed) {
 	}
 
 	/** @param orderId null to ask about the person's latest order */
 	Answer ask(CurrentUser user, String question, UUID orderId) {
 		OrderView order = orderId == null ? orders.latestOf(user.id()).orElse(null) : orders.get(user, orderId);
 		if (order == null) {
-			return new Answer(answerer.answer(question, null), null, null, null, null);
+			Reply reply = answerer.answer(question, null);
+			return new Answer(reply.text(), null, null, null, null, reply.answeredBy(), reply.toolsUsed());
 		}
 		// Without a drop-off point only the way to the outlet is known, which is no arrival time.
 		OrderFacts facts = new OrderFacts(order, order.dropoff() == null ? null : eta.of(order).orElse(null),
 				delays.of(order).orElse(null));
-		return new Answer(answerer.answer(question, facts), order.id(), order.status(),
-				facts.eta() == null ? null : facts.eta().toSeconds(), facts.delay());
+		Reply reply = answerer.answer(question, facts);
+		return new Answer(reply.text(), order.id(), order.status(),
+				facts.eta() == null ? null : facts.eta().toSeconds(), facts.delay(), reply.answeredBy(),
+				reply.toolsUsed());
 	}
 
 }

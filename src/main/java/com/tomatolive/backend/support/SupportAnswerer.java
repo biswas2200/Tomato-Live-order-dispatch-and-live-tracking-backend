@@ -1,13 +1,18 @@
 package com.tomatolive.backend.support;
 
-/**
- * Answers a customer's question from facts about one order. Today this is done
- * with fixed sentences. A language model can implement it later, with the same
- * facts, so it cannot invent a status either.
- */
+import java.util.List;
+
+/** Answers a customer's question from facts about one order, and from nothing else. */
 public interface SupportAnswerer {
 
+	/**
+	 * @param answeredBy "model" or "template"
+	 * @param toolsUsed  the tools with which the model looked up the order, empty for a template
+	 */
+	record Reply(String text, String answeredBy, List<String> toolsUsed) {
+	}
+
 	/** @param facts null when the person has no order */
-	String answer(String question, OrderFacts facts);
+	Reply answer(String question, OrderFacts facts);
 
 }

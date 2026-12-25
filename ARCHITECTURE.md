@@ -255,9 +255,14 @@ with more workers.
 rider's recent speed. It costs nothing per call, but knows no roads or traffic.
 Its accuracy has not been measured.
 
-**Support answers from templates.** They are filled with real order data and
-cannot invent anything. They sit behind an interface that a language model could
-implement later. The cost: only questions about status and delays are understood.
+**Support answers: a model words them, the database decides them.** The model
+sees no order data until it calls a tool. The tools take no arguments, so it
+cannot ask about another order. Its answer is used only if it called a tool, and
+if the states, numbers and refunds it mentions agree with what the tool returned.
+Otherwise, and when the provider is slow, down or out of free calls, fixed
+sentences answer. The `status` field always comes from the database. The cost:
+the check knows typical English phrases, not every possible false sentence, and
+the customer's question is sent to the provider.
 
 **Tokens for one hour, no refresh.** Simple and without a session table. The
 cost: a token cannot be withdrawn before it ends.
@@ -282,4 +287,4 @@ wake the workers directly. This relies on running a single instance.
 - **Ignored offers.** While untried riders are near, an order keeps moving on, 30
   seconds each. There is no upper limit yet.
 - **Refunds** are only marked as REFUND_PENDING, since there is no real provider.
-- **Not built:** batching of orders, surge pricing, language model answers.
+- **Not built:** batching of orders, surge pricing.

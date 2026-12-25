@@ -170,7 +170,7 @@
 									<version>[3.9,)</version>
 								</requireMavenVersion>
 								<bannedDependencies>
-									<message>AI libraries are on hold for version 1 (Open Questions, Q9).</message>
+									<message>No AI libraries: support calls the model over plain HTTP.</message>
 									<excludes>
 										<exclude>org.springframework.ai:*</exclude>
 										<exclude>dev.langchain4j:*</exclude>

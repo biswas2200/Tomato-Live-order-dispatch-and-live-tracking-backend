@@ -6,6 +6,7 @@ import com.tomatolive.backend.orders.PaymentStatus;
 import com.tomatolive.backend.support.OrderFacts;
 import com.tomatolive.backend.support.SupportAnswerer;
 import java.time.Duration;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
@@ -21,19 +22,23 @@ class TemplateAnswerer implements SupportAnswerer {
 			Pattern.CASE_INSENSITIVE);
 
 	@Override
-	public String answer(String question, OrderFacts facts) {
+	public Reply answer(String question, OrderFacts facts) {
 		boolean late = LATE.matcher(question).find();
 		if (!late && !WHERE.matcher(question).find()) {
-			return "I can only help with order status and delays.";
+			return reply("I can only help with order status and delays.");
 		}
 		if (facts == null) {
-			return "You have no orders yet.";
+			return reply("You have no orders yet.");
 		}
 		String status = status(facts.order()) + arrival(facts.eta());
-		return late ? reason(facts.delay()) + " " + status : status;
+		return reply(late ? reason(facts.delay()) + " " + status : status);
 	}
 
-	private static String status(OrderView order) {
+	private static Reply reply(String text) {
+		return new Reply(text, "template", List.of());
+	}
+
+	static String status(OrderView order) {
 		return switch (order.status()) {
 			case PLACED -> order.paymentStatus() == PaymentStatus.PAID
 					? "Your order is placed and is waiting for the outlet to accept it."
@@ -51,11 +56,16 @@ class TemplateAnswerer implements SupportAnswerer {
 		if (eta == null) {
 			return "";
 		}
-		long minutes = Math.max(1, eta.plusSeconds(59).toMinutes());
+		long minutes = minutes(eta);
 		return " It should arrive in about " + minutes + (minutes == 1 ? " minute." : " minutes.");
 	}
 
-	private static String reason(DelayLabel delay) {
+	/** Whole minutes, rounded up. */
+	static long minutes(Duration eta) {
+		return Math.max(1, eta.plusSeconds(59).toMinutes());
+	}
+
+	static String reason(DelayLabel delay) {
 		return switch (delay) {
 			case null -> "There is no delay recorded for this order.";
 			case NO_RIDER_AVAILABLE -> "It is late because several riders could not take the order.";

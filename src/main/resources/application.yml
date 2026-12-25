@@ -118,6 +118,15 @@ delays:
   pickup-limit: 20m
   missed-offers: 3
 
+# Words support answers. Without all three values only fixed sentences are used.
+support:
+  model:
+    url: ${SUPPORT_MODEL_URL:}
+    name: ${SUPPORT_MODEL_NAME:}
+    key: ${SUPPORT_MODEL_KEY:}
+    timeout: 8s
+    pause: 1m
+
 springdoc:
   api-docs:
     enabled: true

@@ -92,6 +92,7 @@ awake without waking the database.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
 - `EVAL_ENABLED`: `true` turns on `POST /api/eval/actors`. Default `false`. Anybody can call it, so use it for tests only.
 - `CLIENT_ADDRESS_HEADER`: the header in which the proxy in front puts the caller's address, `CF-Connecting-IP` on Render. Leave it out when callers connect directly.
+- `SUPPORT_MODEL_URL`, `SUPPORT_MODEL_NAME`, `SUPPORT_MODEL_KEY`: the language model for support answers, see `.env.example`. Without them only fixed sentences are used.
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: creates the first admin at start.
 - `SERVER_PORT`: default 8080. Without it, `PORT` is used, which many hosts set.
 
@@ -106,7 +107,7 @@ Done:
 - Dispatch to the nearest free rider, 30-second offers, no double assignment
 - Live tracking and arrival time over Server-Sent Events
 - Delivery confirmation with a one-time code
-- Delay labels, and support answers from templates
+- Delay labels, and support answers: a language model looks the order up with tools, and fixed sentences take over when it fails
 - Rate limiting, see [Limits](#limits)
 - API docs, test actors endpoint, simulator, CI
 
@@ -116,8 +117,7 @@ Partly done:
 - Arrival time: uses distance and speed, not roads. Its accuracy has not been measured.
 - Delivery codes reach the customer on the live stream only, not by SMS.
 
-Not built: support answers from a language model, batching of orders, surge
-pricing, more than one instance.
+Not built: batching of orders, surge pricing, more than one instance.
 
 ## People
 

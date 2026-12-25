@@ -42,7 +42,7 @@ for name in TOKEN_SECRET HANDOVER_SECRET; do
   fi
 done
 for name in TOKEN_SECRET HANDOVER_SECRET PAYMENT_WEBHOOK_SECRET EVAL_ENABLED ADMIN_EMAIL ADMIN_PASSWORD \
-    SERVER_PORT DATABASE_POOL_SIZE DISPATCH_WORKERS; do
+    SERVER_PORT DATABASE_POOL_SIZE DISPATCH_WORKERS SUPPORT_MODEL_URL SUPPORT_MODEL_NAME SUPPORT_MODEL_KEY; do
   [ -n "${!name:-}" ] || printf -v "$name" '%s' "$(value $name)"
   if [ -n "${!name}" ]; then export "${name?}"; else unset "$name"; fi
 done
