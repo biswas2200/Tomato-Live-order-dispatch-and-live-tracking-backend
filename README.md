@@ -23,7 +23,7 @@ docker run -d --name tomatolive-db -p 5432:5432 \
 EVAL_ENABLED=true PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test ./mvnw spring-boot:run
 ```
 
-- API docs: http://localhost:8080/docs
+- API docs: http://localhost:8080/docs. They lead through one order in two ways: with test people, or with real accounts.
 - Health: http://localhost:8080/actuator/health
 
 The `dev` profile is active by default and has local values for all secrets.

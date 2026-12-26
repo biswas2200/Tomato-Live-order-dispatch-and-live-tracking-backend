@@ -4,8 +4,12 @@ import com.fasterxml.jackson.annotation.JsonAlias;
 import com.tomatolive.backend.location.LocationBuffer;
 import com.tomatolive.backend.location.Ping;
 import com.tomatolive.backend.shared.ApiException;
+import com.tomatolive.backend.shared.ApiGroups;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.GeoPoint;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -47,6 +51,13 @@ class LocationController {
 	}
 
 	/** Answers before the position is saved: it is written with the next batch. */
+	@Operation(operationId = "reportPosition", summary = "Send the position of the rider", tags = ApiGroups.RIDER, description = """
+			Riders send this every 5 seconds. After 60 seconds of silence they count as offline and get no offers.
+
+			`timestamp` can be left out. `id` is the rider's own id.""")
+	@io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = {
+			@ExampleObject(name = "Near the restaurant", value = """
+			{ "lat": 12.972, "lng": 77.595 }""") }))
 	@PostMapping("/api/riders/{id}/location")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	@PreAuthorize("hasRole('RIDER')")

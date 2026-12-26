@@ -1,7 +1,10 @@
 package com.tomatolive.backend.dispatch.internal;
 
 import com.tomatolive.backend.shared.ApiException;
+import com.tomatolive.backend.shared.ApiGroups;
 import com.tomatolive.backend.shared.CurrentUser;
+import com.tomatolive.backend.shared.Refusals;
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,8 @@ class OfferController {
 
 	}
 
+	@Operation(operationId = "listOffers", summary = "See the open offers", tags = ApiGroups.RIDER, description = """
+			Empty when nothing is offered at the moment. An offer disappears after 30 seconds, and then the next rider is asked.""")
 	@GetMapping
 	OfferList list(CurrentUser user, @PathVariable UUID id) {
 		requireSelf(user, id);
@@ -43,12 +48,25 @@ class OfferController {
 				.map(offer -> new OfferSummary(offer.getId(), offer.getOrderId())).toList());
 	}
 
+	@Operation(operationId = "acceptOffer", summary = "Accept an offer", tags = ApiGroups.RIDER, description = """
+			The order now belongs to this rider. Accepting the same offer twice is safe.""")
+	@Refusals({
+			"404 OFFER_NOT_FOUND: you have no such offer",
+			"409 OFFER_EXPIRED: the 30 seconds are over",
+			"409 OFFER_CLOSED: the offer was already answered or withdrawn",
+			"409 RIDER_FULL: the rider carries as many orders as they can" })
 	@PostMapping("/{offerId}/accept")
 	OfferAnswer accept(CurrentUser user, @PathVariable UUID id, @PathVariable UUID offerId) {
 		requireSelf(user, id);
 		return OfferAnswer.of(offers.accept(id, offerId));
 	}
 
+	@Operation(operationId = "declineOffer", summary = "Decline an offer", tags = ApiGroups.RIDER, description = """
+			The next rider is asked at once. This rider is not asked again for the same order.""")
+	@Refusals({
+			"404 OFFER_NOT_FOUND: you have no such offer",
+			"409 OFFER_EXPIRED: the 30 seconds are over",
+			"409 OFFER_CLOSED: the offer was already answered or withdrawn" })
 	@PostMapping("/{offerId}/decline")
 	OfferAnswer decline(CurrentUser user, @PathVariable UUID id, @PathVariable UUID offerId) {
 		requireSelf(user, id);
