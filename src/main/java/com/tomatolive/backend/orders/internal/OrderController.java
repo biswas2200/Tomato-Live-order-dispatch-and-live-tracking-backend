@@ -61,7 +61,9 @@ class OrderController {
 	}
 
 	@Operation(operationId = "readOrder", summary = "Read an order", tags = ApiGroups.ORDER, description = """
-			For its customer, its rider, its restaurant (once it is paid) and an admin. Everybody else gets 404.""")
+			For its customer, its rider, its restaurant (once it is paid) and an admin. Everybody else gets 404.
+
+			`trip` is filled when one rider delivers this order together with another one. `stop` says whether it comes first or second.""")
 	@Refusals({
 			"404 ORDER_NOT_FOUND: no such order, or it is not yours" })
 	@GetMapping("/{id}")
