@@ -129,6 +129,34 @@ class TrackingStreamTest extends IntegrationTest {
 		}
 	}
 
+	/** The first customer lives 3 km south, the second 3 km north. A real trip is shorter, but this shows the difference. */
+	@Test
+	void theSecondCustomerOfATripSeesTheTimeWithTheFirstStop() throws Exception {
+		jdbc.sql("UPDATE orders SET eval = TRUE").update();
+		UUID firstStop = order;
+		order = insertOrder(outlet, nancy, "PICKED_UP", patrick);
+		UUID trip = UUID.randomUUID();
+		for (UUID stop : new UUID[] { firstStop, order }) {
+			boolean south = stop.equals(firstStop);
+			jdbc.sql("""
+					UPDATE orders SET status = 'PICKED_UP', trip_id = ?, trip_stop = ?, dropoff_point =
+					    ST_Project(ST_SetSRID(ST_MakePoint(77.5946, 12.9716), 4326)::geography, 3000, ?) WHERE id = ?
+					""").params(trip, south ? 1 : 2, south ? Math.PI : 0, stop).update();
+		}
+		ping(12.9716);
+		try (Stream stream = open(nancy)) {
+			stream.waitFor("eta", 1);
+			// 9 km with the first stop, 3 km without, times 1.4, at 6 metres a second.
+			assertThat(JsonPath.<Integer>read(stream.last("eta"), "$.seconds")).isBetween(2050, 2150);
+			getAs(nancy, "/api/orders/" + order).andExpect(status().isOk());
+
+			moveOrder(patrick, firstStop, "DELIVERED").andExpect(status().isOk());
+
+			stream.waitFor("eta", 2);
+			assertThat(JsonPath.<Integer>read(stream.last("eta"), "$.seconds")).isBetween(680, 720);
+		}
+	}
+
 	@Test
 	void anotherRidersPingIsNotShown() throws Exception {
 		CurrentUser other = insertRider(outlet, 2);

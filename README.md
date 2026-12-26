@@ -87,6 +87,7 @@ awake without waking the database.
 - `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`: JDBC URL and login. The user must be allowed to create the `postgis` extension.
 - `DATABASE_POOL_SIZE`: connections, default 40.
 - `DISPATCH_WORKERS`: orders dispatched at the same time, default 16. Keep it well below the pool size.
+- `DISPATCH_BATCHING`: `false` stops two orders from sharing a trip. Default `true`.
 - `TOKEN_SECRET`: signs login tokens, at least 32 bytes.
 - `HANDOVER_SECRET`: protects delivery codes, at least 32 bytes.
 - `PAYMENT_WEBHOOK_SECRET`: shared with the payment provider.
@@ -108,6 +109,7 @@ Done:
 - Live tracking and arrival time over Server-Sent Events
 - Delivery confirmation with a one-time code
 - Delay labels, and support answers: a language model looks the order up with tools, and fixed sentences take over when it fails
+- Two orders on one route to one rider, see `scripts/demo-trip.sh`
 - Rate limiting, see [Limits](#limits)
 - API docs, test actors endpoint, simulator, CI
 
@@ -117,7 +119,7 @@ Partly done:
 - Arrival time: uses distance and speed, not roads. Its accuracy has not been measured.
 - Delivery codes reach the customer on the live stream only, not by SMS.
 
-Not built: batching of orders, surge pricing, more than one instance.
+Not built: surge pricing, more than one instance.
 
 ## People
 
@@ -201,6 +203,7 @@ Measured on a laptop (12 threads, backend, database and simulator together):
 
 - 100 riders, 300 orders in 2 minutes: no double assignment, no rider over capacity. After an ignored offer the next one came 24 ms after the deadline at p99.
 - 500 riders, 1,500 orders in 1 minute, with the database 10 ms away: the same, 352 ms at p99.
+- Two orders on one trip, 300 orders in 2 minutes: 31 shared trips and 6% less way with 3 busy outlets, 6 trips and 1% with 10 outlets.
 - Positions: 4,000 a second accepted, 9.5 ms at p99.
 
 ## Code

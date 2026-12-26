@@ -177,7 +177,7 @@ class City:
         deliveries.create_task(self.deliver(rider, order))
 
     async def deliver(self, rider, order):
-        await asyncio.sleep(self.random.uniform(3, 8))
+        await asyncio.sleep(self.random.uniform(3, self.options.pickup))
         await self.move(order, rider["token"], "PICKED_UP")
         await asyncio.sleep(self.random.uniform(5, 15))
         self.carrying[rider["id"]] -= 1
@@ -275,6 +275,7 @@ def read_options():
     parser.add_argument("--watchers", type=int, default=50, help="orders followed on the live stream")
     parser.add_argument("--ignore", type=float, default=0.1, help="share of offers a rider lets run out")
     parser.add_argument("--decline", type=float, default=0.1, help="share of offers a rider declines")
+    parser.add_argument("--pickup", type=float, default=8, help="longest time in seconds until a rider collects")
     parser.add_argument("--poll", type=float, default=1, help="seconds between a rider's looks for offers")
     parser.add_argument("--near", type=float, nargs=2, default=(12.97, 77.59), metavar=("LAT", "LNG"))
     parser.add_argument("--seed", type=int, default=1)

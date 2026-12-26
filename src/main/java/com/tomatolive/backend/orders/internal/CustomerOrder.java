@@ -30,6 +30,8 @@ import org.locationtech.jts.geom.Point;
 @Getter
 class CustomerOrder {
 
+	private static final int STOPS_PER_TRIP = 2;
+
 	@Id
 	private UUID id;
 	private UUID customerId;
@@ -52,6 +54,8 @@ class CustomerOrder {
 	private Instant pickedUpAt;
 	private Instant deliveredAt;
 	private Instant cancelledAt;
+	private UUID tripId;
+	private Short tripStop;
 
 	@ElementCollection
 	@CollectionTable(name = "order_items", joinColumns = @JoinColumn(name = "order_id"))
@@ -69,7 +73,7 @@ class CustomerOrder {
 		return new OrderView(id, status, paymentStatus, totalAmount, outletId, customerId, riderId,
 				lines.stream().map(line -> new OrderView.Item(line.name(), line.price(), line.quantity())).toList(),
 				GeoPoint.from(dropoffPoint), delayLabel, cancelReason, createdAt, acceptedAt, readyAt, pickedUpAt,
-				deliveredAt, cancelledAt);
+				deliveredAt, cancelledAt, tripId == null ? null : new OrderView.Trip(tripId, tripStop, STOPS_PER_TRIP));
 	}
 
 }

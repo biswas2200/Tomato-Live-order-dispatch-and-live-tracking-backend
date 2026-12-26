@@ -7,6 +7,7 @@ import com.tomatolive.backend.location.RiderPositions;
 import com.tomatolive.backend.orders.OrderEvents.OrderStatusChanged;
 import com.tomatolive.backend.orders.OrderLookup;
 import com.tomatolive.backend.orders.OrderView;
+import com.tomatolive.backend.orders.SharedTrips;
 import com.tomatolive.backend.outlets.OutletDirectory;
 import com.tomatolive.backend.shared.CurrentUser;
 import com.tomatolive.backend.shared.Role;
@@ -40,6 +41,7 @@ class TrackingStreams {
 	private final OrderLookup orders;
 	private final OutletDirectory outlets;
 	private final RiderPositions positions;
+	private final SharedTrips trips;
 	private final EtaCalculator eta;
 	private final TrackingProperties properties;
 	private final Clock clock;
@@ -77,6 +79,13 @@ class TrackingStreams {
 		if (target != null) {
 			statusWork.execute(() -> pushState(event.orderId(), target, target.subscribers));
 		}
+		// The next customer on the same trip gets a new arrival time.
+		tracked.forEach((id, next) -> {
+			OrderView before = next.stopBefore;
+			if (before != null && before.id().equals(event.orderId())) {
+				statusWork.execute(() -> pushState(id, next, next.subscribers));
+			}
+		});
 	}
 
 	@TransactionalEventListener
@@ -115,6 +124,7 @@ class TrackingStreams {
 			if (target.outlet == null) {
 				target.outlet = outlets.get(order.restaurantId()).location();
 			}
+			target.stopBefore = trips.openStopBefore(order).orElse(null);
 			target.order = order;
 			receivers.forEach(receiver -> receiver.send(TrackingMessage.status(order)));
 			if (order.status().isFinal()) {
@@ -143,7 +153,8 @@ class TrackingStreams {
 
 	private void pushPosition(TrackedOrder target, RiderPosition rider, List<Subscriber> receivers) {
 		receivers.forEach(receiver -> receiver.send(TrackingMessage.position(rider)));
-		eta.estimate(target.order.status(), rider.position(), rider.speedMps(), target.outlet, target.order.dropoff())
+		eta.estimate(target.order.status(), rider.position(), rider.speedMps(), target.outlet, target.order.dropoff(),
+				target.stopBefore)
 				.ifPresent(left -> receivers
 						.forEach(receiver -> receiver.send(TrackingMessage.eta(left, clock.instant()))));
 	}

@@ -32,6 +32,7 @@ class DispatchWorker {
 	private final DispatchJobRepository jobs;
 	private final OfferRepository offers;
 	private final CandidateFinder candidates;
+	private final TripFinder trips;
 	private final UnassignedOrders orders;
 	private final OrderCancellation cancellation;
 	private final OutletDirectory outlets;
@@ -68,8 +69,8 @@ class DispatchWorker {
 			return true;
 		}
 		OutletView outlet = outlets.get(order.get().outletId());
-		List<UUID> riders = candidates.findNearest(job.getOrderId(), outlet.fleetId(), outlet.location(),
-				job.getRadiusMetres());
+		List<UUID> riders = candidates.find(job.getOrderId(), outlet.fleetId(), outlet.location(),
+				job.getRadiusMetres(), trips.ridersGoingTheSameWay(order.get(), outlet.location()));
 		if (riders.isEmpty()) {
 			retryOrGiveUp(job, order.get());
 			return true;

@@ -21,6 +21,7 @@ class OfferService implements OfferHistory {
 	private final OfferRepository offers;
 	private final OrderAssignment orders;
 	private final RiderCapacity capacity;
+	private final TripFinder trips;
 	private final DispatchQueue queue;
 
 	/** Offers the rider can still accept, oldest first. */
@@ -47,6 +48,8 @@ class OfferService implements OfferHistory {
 			}
 			throw tooLate(now);
 		}
+		// Locks the other order, so it comes before the offer and the rider. See SharedTrips.
+		trips.joinTrip(offer.getOrderId(), riderId);
 		if (offers.answer(offerId, OfferStatus.ACCEPTED.name()) == 0) {
 			throw tooLate(find(riderId, offerId));
 		}

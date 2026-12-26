@@ -14,6 +14,7 @@ class TrackedOrder {
 	final List<Subscriber> subscribers = new CopyOnWriteArrayList<>();
 	volatile OrderView order;
 	volatile GeoPoint outlet;
-
+	/** The customer served first on the same trip, or null. */
+	volatile OrderView stopBefore;
 
 }

@@ -124,6 +124,15 @@ with room for one more order, not asked before for this order, within the radius
 The nearest comes first. The radius grows from 5 to 15 km. If nobody can be found
 until 5 minutes after READY, the order is cancelled and marked for a refund.
 
+**Two orders on one trip.** A rider comes before the nearest one when the rider has
+accepted exactly one order, still has to collect it at the same outlet, and the
+new customer lives in the same direction. "Same direction" means that visiting one
+customer first makes the way of the other at most 1 km longer, in straight lines.
+Both orders must have an address. Accepting checks this again and saves the trip
+with its two stops, and the arrival time of the second customer includes the first
+stop. Each order keeps its own offer, so the rules below stay exactly the same: a
+wrong choice here could cost a longer way, never a double assignment.
+
 **No double assignment.** Accepting is three conditional updates in one
 transaction: the offer is open and in time, the order has no rider, the rider has
 room. If one of them changes no row, all are undone. Unique indexes in the
@@ -133,7 +142,7 @@ database allow one live and one accepted offer per order, even if the code had a
 database and use its clock, so a restart loses nothing and a late accept is
 refused even if the timer has not run yet.
 
-**Locks.** Always order, then offer, then rider. This avoids deadlocks.
+**Locks.** Always orders, then offer, then rider. This avoids deadlocks.
 
 ## Data model
 
@@ -183,6 +192,8 @@ erDiagram
         uuid customer_id FK
         uuid outlet_id FK
         uuid rider_id FK "empty until accepted"
+        uuid trip_id "two orders on one trip"
+        int trip_stop "1 or 2"
         text status
         text payment_status
         numeric total_amount
@@ -222,6 +233,7 @@ The database enforces the important rules itself:
 - one live offer, one accepted offer and one waiting queue row per order
 - `active_count` between 0 and `capacity`
 - an order on the road has a rider
+- a trip has at most one order for each of its two stops
 
 Positions are the current ones only, one row per rider, with a spatial index.
 They are kept apart from `riders`, so that pings never wait for the row that
@@ -285,6 +297,11 @@ answer. One person gets 10 answers from the model, then one a minute, and fixed
 sentences beyond that. A cache by similar meaning was rejected: "was it picked
 up?" and "was it delivered?" are similar and need different answers.
 
+**Sharing trips only before pickup.** An order never waits for a partner, because
+food should not get cold. So trips are rare in quiet times: measured with 300
+orders, 31 trips and 6% less way with 3 busy outlets, 6 trips and 1% with 10. The cost:
+the rider asked first may not be the nearest.
+
 **Tokens for one hour, no refresh.** Simple and without a session table. The
 cost: a token cannot be withdrawn before it ends.
 
@@ -308,4 +325,4 @@ wake the workers directly. This relies on running a single instance.
 - **Ignored offers.** While untried riders are near, an order keeps moving on, 30
   seconds each. There is no upper limit yet.
 - **Refunds** are only marked as REFUND_PENDING, since there is no real provider.
-- **Not built:** batching of orders, surge pricing.
+- **Not built:** surge pricing.

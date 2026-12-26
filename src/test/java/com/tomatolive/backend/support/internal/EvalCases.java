@@ -54,7 +54,7 @@ record EvalCases(Map<String, Order> orders, List<Case> cases, List<Sentence> sen
 		}
 		return new OrderFacts(new OrderView(UUID.randomUUID(), order.status(), order.payment(), BigDecimal.TEN,
 				UUID.randomUUID(), UUID.randomUUID(), Boolean.TRUE.equals(order.rider()) ? UUID.randomUUID() : null, List.of(), null, null,
-				null, Instant.now(), null, null, null, null, null), minutes == null ? null : Duration.ofMinutes(minutes),
+				null, Instant.now(), null, null, null, null, null, null), minutes == null ? null : Duration.ofMinutes(minutes),
 				delay);
 	}
 

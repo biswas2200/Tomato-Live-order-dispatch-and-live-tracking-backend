@@ -1,5 +1,6 @@
 package com.tomatolive.backend.orders;
 
+import com.tomatolive.backend.shared.GeoPoint;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,8 +14,11 @@ public interface UnassignedOrders {
 	 */
 	Optional<UnassignedOrder> lock(UUID orderId);
 
-	/** @param waiting how long ago the order became READY */
-	record UnassignedOrder(UUID id, UUID outletId, Duration waiting) {
+	/**
+	 * @param waiting how long ago the order became READY
+	 * @param dropoff null when the customer gave no address
+	 */
+	record UnassignedOrder(UUID id, UUID outletId, Duration waiting, GeoPoint dropoff) {
 	}
 
 }

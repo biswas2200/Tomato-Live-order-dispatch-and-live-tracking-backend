@@ -45,17 +45,17 @@ class EtaCalculatorTest {
 	@Test
 	void withoutADropoffOnlyTheWayToTheOutletIsKnown() {
 		assertSeconds(156, OrderStatus.READY, RIDER, 10.0, null);
-		assertThat(eta.estimate(OrderStatus.PICKED_UP, RIDER, 10.0, OUTLET, null)).isEmpty();
+		assertThat(eta.estimate(OrderStatus.PICKED_UP, RIDER, 10.0, OUTLET, null, null)).isEmpty();
 	}
 
 	@ParameterizedTest
 	@EnumSource(names = { "READY", "PICKED_UP" }, mode = EnumSource.Mode.EXCLUDE)
 	void thereIsNoEstimateWhenNobodyIsRiding(OrderStatus status) {
-		assertThat(eta.estimate(status, RIDER, 10.0, OUTLET, HOME)).isEmpty();
+		assertThat(eta.estimate(status, RIDER, 10.0, OUTLET, HOME, null)).isEmpty();
 	}
 
 	private void assertSeconds(long expected, OrderStatus status, GeoPoint rider, Double speed, GeoPoint dropoff) {
-		assertThat(eta.estimate(status, rider, speed, OUTLET, dropoff).orElseThrow().toSeconds())
+		assertThat(eta.estimate(status, rider, speed, OUTLET, dropoff, null).orElseThrow().toSeconds())
 				.isBetween(expected - 2, expected + 2);
 	}
 

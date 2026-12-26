@@ -31,3 +31,16 @@ SELECT count(*), round(percentile_cont(0.5) WITHIN GROUP (ORDER BY wait)) AS p50
        round(percentile_cont(0.99) WITHIN GROUP (ORDER BY wait)) AS p99, round(max(wait)) AS max
 FROM (SELECT extract(epoch FROM min(f.created_at) - o.ready_at) * 1000 AS wait
       FROM orders o JOIN offers f ON f.order_id = o.id GROUP BY o.id) firsts;
+
+\echo Shared trips, orders on them, and kilometres saved after pickup (straight lines)
+SELECT count(*) AS trips, 2 * count(*) AS orders,
+       round((sum(ST_Distance(u.location, b.dropoff_point) - ST_Distance(a.dropoff_point, b.dropoff_point)) / 1000)::numeric, 1) AS km_saved,
+       round(max(ST_Distance(u.location, a.dropoff_point) + ST_Distance(a.dropoff_point, b.dropoff_point)
+                 - ST_Distance(u.location, b.dropoff_point))) AS longest_extra_way_m
+FROM orders a JOIN orders b ON b.trip_id = a.trip_id AND a.trip_stop = 1 AND b.trip_stop = 2
+JOIN outlets u ON u.id = a.outlet_id
+WHERE a.status = 'DELIVERED' AND b.status = 'DELIVERED';
+
+\echo Kilometres from the outlet to every customer, one by one
+SELECT round((sum(ST_Distance(u.location, o.dropoff_point)) / 1000)::numeric, 1) AS km
+FROM orders o JOIN outlets u ON u.id = o.outlet_id WHERE o.status = 'DELIVERED';

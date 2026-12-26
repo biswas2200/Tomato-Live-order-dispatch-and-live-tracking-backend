@@ -338,7 +338,7 @@ class ModelAnswererTest {
 	private static OrderFacts facts(OrderStatus status, Duration eta, DelayLabel delay) {
 		return new OrderFacts(new OrderView(UUID.randomUUID(), status, PaymentStatus.PAID, BigDecimal.TEN,
 				UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), List.of(), null, null, null, Instant.now(), null,
-				null, null, null, null), eta, delay);
+				null, null, null, null, null), eta, delay);
 	}
 
 	private static String call(String tool) {

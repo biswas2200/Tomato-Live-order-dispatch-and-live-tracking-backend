@@ -25,5 +25,15 @@ record DispatchProperties(
 		@DefaultValue("15000") int maxRadiusMetres,
 		@DefaultValue("10s") Duration retryAfter,
 		@DefaultValue("5m") Duration giveUpAfter,
-		@DefaultValue("4") int workers) {
+		@DefaultValue("4") int workers,
+		@DefaultValue Batching batching) {
+
+	/**
+	 * Two orders on one trip.
+	 *
+	 * @param maxExtraMetres how much longer the way of the second customer may get
+	 */
+	record Batching(@DefaultValue("true") boolean enabled, @DefaultValue("1000") int maxExtraMetres) {
+	}
+
 }

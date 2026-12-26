@@ -102,6 +102,10 @@ dispatch:
   give-up-after: 5m
   # Each one mostly waits for the database, so many are cheap. Keep it well below the pool size.
   workers: ${DISPATCH_WORKERS:16}
+  # Two orders of one outlet on one trip, when the second customer's way gets at most this much longer.
+  batching:
+    enabled: ${DISPATCH_BATCHING:true}
+    max-extra-metres: 1000
 
 handover:
   secret: ${HANDOVER_SECRET}

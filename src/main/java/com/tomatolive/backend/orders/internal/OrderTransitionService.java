@@ -14,6 +14,7 @@ import com.tomatolive.backend.orders.PaymentStatus;
 import com.tomatolive.backend.orders.UnassignedOrders;
 import com.tomatolive.backend.shared.ApiException;
 import com.tomatolive.backend.shared.CurrentUser;
+import com.tomatolive.backend.shared.GeoPoint;
 import com.tomatolive.backend.shared.Role;
 import java.time.Duration;
 import java.util.Optional;
@@ -90,7 +91,8 @@ class OrderTransitionService implements OrderAssignment, OrderCancellation, Orde
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Optional<UnassignedOrder> lock(UUID orderId) {
 		return orders.lockWithoutRider(orderId).map(order -> new UnassignedOrder(orderId, order.getOutletId(),
-				Duration.ofMillis((long) (order.getWaitingSeconds() * 1000))));
+				Duration.ofMillis((long) (order.getWaitingSeconds() * 1000)),
+				order.getLat() == null ? null : new GeoPoint(order.getLat(), order.getLng())));
 	}
 
 	@Override

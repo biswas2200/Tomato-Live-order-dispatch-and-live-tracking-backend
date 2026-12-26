@@ -3,6 +3,7 @@ package com.tomatolive.backend.tracking.internal;
 import com.tomatolive.backend.location.RiderPosition;
 import com.tomatolive.backend.location.RiderPositions;
 import com.tomatolive.backend.orders.OrderView;
+import com.tomatolive.backend.orders.SharedTrips;
 import com.tomatolive.backend.outlets.OutletDirectory;
 import com.tomatolive.backend.tracking.OrderEta;
 import java.time.Duration;
@@ -17,6 +18,7 @@ class CurrentEta implements OrderEta {
 
 	private final RiderPositions positions;
 	private final OutletDirectory outlets;
+	private final SharedTrips trips;
 	private final EtaCalculator calculator;
 
 	@Override
@@ -26,7 +28,8 @@ class CurrentEta implements OrderEta {
 		}
 		Optional<RiderPosition> rider = positions.find(order.riderId());
 		return rider.flatMap(position -> calculator.estimate(order.status(), position.position(), position.speedMps(),
-				outlets.get(order.restaurantId()).location(), order.dropoff()));
+				outlets.get(order.restaurantId()).location(), order.dropoff(),
+				trips.openStopBefore(order).orElse(null)));
 	}
 
 }
