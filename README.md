@@ -7,6 +7,19 @@ One Spring Boot application with separate modules, and one PostgreSQL + PostGIS
 database that holds all state. The design, the data model and the trade-offs are
 in [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): the system, the order life cycle, dispatch,
+  the data model and the trade-offs, with diagrams.
+- [docs/00-README.md](docs/00-README.md): index of the full design documents.
+- [High-level design](docs/01-HLD.md), [data flow](docs/02-DFD.md),
+  [low-level design](docs/03-LLD.md), [schema](docs/04-SCHEMA.md),
+  [trade-offs](docs/05-TRADE-OFFS.md), [patterns](docs/06-PATTERNS.md),
+  [scaling](docs/07-SCALING.md), [roadmap](docs/08-ROADMAP.md),
+  [implementation rules](docs/09-IMPLEMENTATION.md).
+- [Load test results](docs/simulator-results.md): the measured numbers, round by round.
+- [Diagrams](docs/diagrams/): draw.io files (open with the draw.io plugin or at app.diagrams.net).
+
 Live: https://tomato-live-b1va.onrender.com (opens the API docs). It runs on a free
 host, so the first request after a quiet time can take a minute. The
 [test logins](#test-logins) work there.
@@ -20,7 +33,7 @@ docker run -d --name tomatolive-db -p 5432:5432 \
   -e POSTGRES_USER=tomatolive -e POSTGRES_PASSWORD=tomatolive -e POSTGRES_DB=tomatolive \
   postgis/postgis:16-3.4
 
-EVAL_ENABLED=true PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test ./mvnw spring-boot:run
+EVAL_ENABLED=true PAYMENT_WEBHOOK_SECRET=<test secret from the brief> ./mvnw spring-boot:run
 ```
 
 - API docs: http://localhost:8080/docs. They lead through one order in two ways: with test people, or with real accounts.
@@ -44,7 +57,7 @@ three is `tomato-demo`. It is public, so use them for a demo only.
 
 ```bash
 docker exec -i tomatolive-db psql -U tomatolive -d tomatolive < scripts/add-demo.sql
-PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test scripts/demo.sh http://localhost:8080
+PAYMENT_WEBHOOK_SECRET=<test secret from the brief> scripts/demo.sh http://localhost:8080
 ```
 
 For many test people at once, with ready tokens and no passwords, set
@@ -194,7 +207,7 @@ Uses the public API only, and fails if an order gets two riders or a rider too m
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r simulator/requirements.txt
-PAYMENT_WEBHOOK_SECRET=whsec_aiopen_r2_test .venv/bin/python simulator/simulate.py   # 100 riders, 300 orders in 2 minutes
+PAYMENT_WEBHOOK_SECRET=<test secret from the brief> .venv/bin/python simulator/simulate.py   # 100 riders, 300 orders in 2 minutes
 python3 simulator/pings.py --riders 10000                                            # 2,000 positions a second
 docker exec -i tomatolive-db psql -U tomatolive -d tomatolive < simulator/check.sql  # checks the database itself
 ```

@@ -10,6 +10,10 @@ database that holds all lasting state. There is no Redis and no message broker.
 - [Trade-offs](#trade-offs)
 - [Known limits](#known-limits)
 
+Full design documents: [docs index](docs/00-README.md). Diagrams in
+[docs/diagrams](docs/diagrams/): high-level architecture, data flow, dispatch flow,
+schema, system flow and the handover OTP flow.
+
 ## The system
 
 ```mermaid

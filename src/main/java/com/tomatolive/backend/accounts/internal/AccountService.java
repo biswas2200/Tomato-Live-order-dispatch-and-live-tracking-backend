@@ -97,6 +97,7 @@ class AccountService {
 		return password.getBytes(StandardCharsets.UTF_8).length <= BCRYPT_MAXIMUM_BYTES;
 	}
 
+	//normalise the email like (Alice@mail.com -> alice@mail.com)
 	private static String normalise(String email) {
 		return email.strip().toLowerCase(Locale.ROOT);
 	}
