@@ -167,6 +167,11 @@ erDiagram
     riders ||--o| rider_locations : "is at"
     orders |o--o{ payment_events : "is paid by"
 
+    fleets {
+        uuid id PK
+        boolean eval "true for test outlets"
+        timestamptz created_at
+    }
     outlets {
         uuid id PK
         uuid fleet_id FK
