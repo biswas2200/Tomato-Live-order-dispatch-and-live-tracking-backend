@@ -150,90 +150,38 @@ refused even if the timer has not run yet.
 
 ## Data model
 
-```mermaid
-erDiagram
-    fleets ||--o{ outlets : serves
-    fleets ||--o{ riders : has
-    outlets ||--o{ users : employs
-    users ||--o| riders : "is a"
-    users ||--o{ orders : places
-    outlets ||--o{ orders : prepares
-    riders |o--o{ orders : delivers
-    orders ||--o{ order_items : contains
-    orders ||--o{ offers : "is offered in"
-    riders ||--o{ offers : receives
-    orders ||--o{ dispatch_jobs : "is queued in"
-    orders ||--o| delivery_otps : "is confirmed by"
-    riders ||--o| rider_locations : "is at"
-    orders |o--o{ payment_events : "is paid by"
+How to read the arrows: each label says how many rows sit on each side.
+"1 to many" means one row in the first table can match many rows in the second.
+"1 to 0 or 1" means at most one. "Many" also allows zero, so an outlet can have no staff yet.
 
-    fleets {
-        uuid id PK
-        boolean eval "true for test outlets"
-        timestamptz created_at
-    }
-    outlets {
-        uuid id PK
-        uuid fleet_id FK
-        geography location
-    }
-    users {
-        uuid id PK
-        text role "CUSTOMER, RIDER, OUTLET_STAFF, ADMIN"
-        text email UK
-        uuid outlet_id FK "staff only"
-    }
-    riders {
-        uuid id PK "same as the user"
-        uuid fleet_id FK
-        text approval_status
-        int capacity
-        int active_count "never above capacity"
-    }
-    rider_locations {
-        uuid rider_id PK
-        geography position
-        float speed_mps
-        timestamptz last_seen_at
-    }
-    orders {
-        uuid id PK
-        uuid customer_id FK
-        uuid outlet_id FK
-        uuid rider_id FK "empty until accepted"
-        uuid trip_id "two orders on one trip"
-        int trip_stop "1 or 2"
-        text status
-        text payment_status
-        numeric total_amount
-        text idempotency_key "unique per customer"
-        geography dropoff_point
-        text delay_label
-    }
-    offers {
-        uuid id PK
-        uuid order_id FK
-        uuid rider_id FK
-        text status
-        timestamptz expires_at
-    }
-    dispatch_jobs {
-        bigint id PK
-        uuid order_id FK
-        text status
-        int radius_m
-        timestamptz run_at
-    }
-    delivery_otps {
-        uuid order_id PK
-        text otp_hash "never the code itself"
-        int attempts
-        timestamptz expires_at
-    }
-    payment_events {
-        text event_id PK "recognises a replay"
-        uuid order_id "no foreign key"
-    }
+```mermaid
+flowchart TD
+    fleets["<b>fleets</b><br/>id (PK)<br/>eval<br/>created_at"]
+    outlets["<b>outlets</b><br/>id (PK)<br/>fleet_id (FK to fleets)<br/>location"]
+    users["<b>users</b><br/>id (PK)<br/>role: CUSTOMER, RIDER, OUTLET_STAFF, ADMIN<br/>email (unique)<br/>outlet_id (FK, staff only)"]
+    riders["<b>riders</b><br/>id (PK, same as the user)<br/>fleet_id (FK to fleets)<br/>approval_status<br/>capacity<br/>active_count (never above capacity)"]
+    rider_locations["<b>rider_locations</b><br/>rider_id (PK)<br/>position<br/>speed_mps<br/>last_seen_at"]
+    orders["<b>orders</b><br/>id (PK)<br/>customer_id (FK to users)<br/>outlet_id (FK to outlets)<br/>rider_id (FK, empty until accepted)<br/>trip_id, trip_stop<br/>status, payment_status<br/>total_amount<br/>idempotency_key (unique per customer)<br/>dropoff_point, delay_label"]
+    order_items["<b>order_items</b><br/>one row per item in an order"]
+    offers["<b>offers</b><br/>id (PK)<br/>order_id (FK), rider_id (FK)<br/>status, expires_at"]
+    dispatch_jobs["<b>dispatch_jobs</b><br/>id (PK)<br/>order_id (FK)<br/>status, radius_m, run_at"]
+    delivery_otps["<b>delivery_otps</b><br/>order_id (PK)<br/>otp_hash (never the code itself)<br/>attempts, expires_at"]
+    payment_events["<b>payment_events</b><br/>event_id (PK, recognises a replay)<br/>order_id (no foreign key)"]
+
+    fleets -->|"1 to many: a fleet can serve several outlets, though real outlets get their own"| outlets
+    fleets -->|"1 to many: one fleet has many riders"| riders
+    outlets -->|"1 to many: one outlet employs many staff"| users
+    users -->|"1 to 0 or 1: a user is at most one rider"| riders
+    users -->|"1 to many: a customer places many orders"| orders
+    outlets -->|"1 to many: an outlet prepares many orders"| orders
+    riders -->|"1 to many: a rider delivers many orders"| orders
+    orders -->|"1 to many: an order has many items"| order_items
+    orders -->|"1 to many: an order is offered in many offers"| offers
+    riders -->|"1 to many: a rider receives many offers"| offers
+    orders -->|"1 to many: an order is queued in many dispatch jobs"| dispatch_jobs
+    orders -->|"1 to 0 or 1: an order has at most one delivery code"| delivery_otps
+    riders -->|"1 to 0 or 1: a rider has at most one current position"| rider_locations
+    orders -->|"1 to many: an order is paid through many payment events"| payment_events
 ```
 
 The database enforces the important rules itself:
