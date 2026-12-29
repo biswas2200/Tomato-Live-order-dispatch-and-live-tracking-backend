@@ -28,6 +28,84 @@ V6  offers, dispatch_jobs
 V7  delivery_otps  
 V8  trip_id and trip_stop on orders  
 
+## HOW THE TABLES ARE CONNECTED
+
+Only the key columns are shown. PK is the primary key, FK a foreign key. Each line is
+named after the column that connects the two tables. A fork at the end of a line means
+many, a bar means one, and a circle means there can be none.
+
+```mermaid
+erDiagram
+    fleets ||--o{ outlets : "fleet_id"
+    fleets ||--o{ riders : "fleet_id"
+    outlets |o--o{ users : "outlet_id"
+    outlets |o--o{ riders : "outlet_id"
+    outlets ||--o{ orders : "outlet_id"
+    users ||--o| riders : "id"
+    users ||--o{ orders : "customer_id"
+    riders ||--o| rider_locations : "rider_id"
+    riders |o--o{ orders : "rider_id"
+    riders ||--o{ offers : "rider_id"
+    orders ||--o{ offers : "order_id"
+    orders ||--o{ order_items : "order_id"
+    orders ||--o{ dispatch_jobs : "order_id"
+    orders ||--o| delivery_otps : "order_id"
+    orders |o..o{ payment_events : "order_id, no FK"
+
+    fleets {
+        uuid id PK
+    }
+    outlets {
+        uuid id PK
+        uuid fleet_id FK "to fleets"
+    }
+    users {
+        uuid id PK
+        uuid outlet_id FK "to outlets"
+    }
+    riders {
+        uuid id PK, FK "to users"
+        uuid fleet_id FK "to fleets"
+        uuid outlet_id FK "to outlets"
+    }
+    rider_locations {
+        uuid rider_id PK, FK "to riders"
+    }
+    orders {
+        uuid id PK
+        uuid customer_id FK "to users"
+        uuid outlet_id FK "to outlets"
+        uuid rider_id FK "to riders"
+    }
+    order_items {
+        uuid order_id PK, FK "to orders"
+        int line PK
+    }
+    offers {
+        uuid id PK
+        uuid order_id FK "to orders"
+        uuid rider_id FK "to riders"
+    }
+    dispatch_jobs {
+        bigint id PK
+        uuid order_id FK "to orders"
+    }
+    delivery_otps {
+        uuid order_id PK, FK "to orders"
+    }
+    payment_events {
+        text event_id PK
+        uuid order_id "not a FK"
+    }
+```
+
+- A primary key that is also a foreign key gives 1 to 1: `riders`, `rider_locations`
+  and `delivery_otps`.
+- `order_items` has a primary key of two columns, so an order can have many items.
+- `payment_events.order_id` is not a foreign key, so its line is dotted.
+
+## TABLES
+
 TABLE fleets
 
 id                 UUID, primary key  
