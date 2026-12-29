@@ -247,7 +247,7 @@ order. The guide on top shows two ways: test people, or real accounts.
 - Outlet and rider use one status endpoint. The role decides which moves are allowed.
 - The grader gets outlet staff tokens from POST /api/eval/actors (restaurants[].token).
 
-## 16. TWO ORDERS ON ONE TRIP (BUILT, NOT LIVE YET)
+## 16. TWO ORDERS ON ONE TRIP (LIVE SINCE 2026-12-27)
 
 A rider is asked before the nearest one when all of this is true:  
 exactly one open order, accepted and not picked up, at the same outlet;  

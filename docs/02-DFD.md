@@ -11,7 +11,7 @@ Different from the design
 - P8: rules only, no language model for labels.
 - P4: declining was added.
 
-New flow, not live yet: P2 asks a rider with a matching order first, and P4 saves
+New flow, live since 2026-12-27: P2 asks a rider with a matching order first, and P4 saves
 
 the shared trip.
 

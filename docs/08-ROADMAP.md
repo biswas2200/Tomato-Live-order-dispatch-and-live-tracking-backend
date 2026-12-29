@@ -101,7 +101,7 @@ runs against it.
 
 AI support: DONE and live (2026-12-26).  
 Rate limits: DONE and live.  
-Two orders on one trip: BUILT and measured, not live yet.  
+Two orders on one trip: DONE, measured and live (2026-12-27).  
 Surge pricing: not built.  
 Small trained model for delay labels: parked (Q10).  
 JSON logs, tracing, own metrics: not built, no requirement so far.  

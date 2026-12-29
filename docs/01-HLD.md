@@ -18,7 +18,7 @@ Different from the design
 Added after version 1
 
 AI support, rate limits, hosting on Render, guided API docs (live).  
-Two orders on one trip (built and tested, not live yet).  
+Two orders on one trip (live since 2026-12-27).  
 
 Not built
 

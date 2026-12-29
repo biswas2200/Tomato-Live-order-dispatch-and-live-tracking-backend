@@ -2,9 +2,9 @@
 
 IMPLEMENTED (checked against the code on 2026-12-26)
 
-Built: all tables below. V1 to V7 are live. V8 belongs to the two-orders bonus and
+Built: all tables below. V1 to V8 are live. V8 belongs to the two-orders bonus and
 
-is only on the computer.
+went live on 2026-12-27.
 
 Different from the design
 

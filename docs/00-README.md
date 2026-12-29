@@ -10,11 +10,8 @@ and Neon, both in Virginia. GitHub runs all tests and SonarQube Cloud on every p
 Built and live
 
 Accounts, orders, payments, positions, dispatch, delivery code, live tracking,  
-delay labels, AI support, rate limits, guided API docs.  
-
-Built, tested, not live yet
-
-Two orders on one trip (batching). It is only on the computer.  
+delay labels, AI support, rate limits, guided API docs,  
+two orders on one trip (batching, since 2026-12-27).  
 
 Not built
 

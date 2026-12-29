@@ -11,7 +11,7 @@ Changed while building
 
 Decided since version 1
 
-26 AI support (live).   27 two orders on one trip (built, not live yet).  
+26 AI support (live).   27 two orders on one trip (live).  
 28 Render as host (live).  
 
 Decided but not built
@@ -270,7 +270,7 @@ Measured: 39 of 43 test questions without a problem, nobody told anything false,
 
 ## 27. BATCHING AND SURGE (BONUS)
 
-Status: BATCHING DECIDED AND BUILT (2026-12-26), NOT LIVE YET. SURGE NOT BUILT.  
+Status: BATCHING BUILT (2026-12-26), LIVE SINCE 2026-12-27. SURGE NOT BUILT.  
 Options: greedy pickup pairing, scoring by extra way.  
 Chosen: score by extra way. Only a rider who already accepted one order at the  
 same outlet counts, and the second customer's way may grow by at most 1 km.  
