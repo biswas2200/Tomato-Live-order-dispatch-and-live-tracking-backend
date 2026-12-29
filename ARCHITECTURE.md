@@ -150,39 +150,50 @@ refused even if the timer has not run yet.
 
 ## Data model
 
-How to read the arrows: each label says how many rows sit on each side.
-"1 to many" means one row in the first table can match many rows in the second.
-"1 to 0 or 1" means at most one. "Many" also allows zero, so an outlet can have no staff yet.
+`1 to N` means one row on the first side can belong to many rows on the second.
+`1 to 1` means at most one row on each side.
 
 ```mermaid
 flowchart TD
-    fleets["<b>fleets</b><br/>id (PK)<br/>eval<br/>created_at"]
-    outlets["<b>outlets</b><br/>id (PK)<br/>fleet_id (FK to fleets)<br/>location"]
-    users["<b>users</b><br/>id (PK)<br/>role: CUSTOMER, RIDER, OUTLET_STAFF, ADMIN<br/>email (unique)<br/>outlet_id (FK, staff only)"]
-    riders["<b>riders</b><br/>id (PK, same as the user)<br/>fleet_id (FK to fleets)<br/>approval_status<br/>capacity<br/>active_count (never above capacity)"]
-    rider_locations["<b>rider_locations</b><br/>rider_id (PK)<br/>position<br/>speed_mps<br/>last_seen_at"]
-    orders["<b>orders</b><br/>id (PK)<br/>customer_id (FK to users)<br/>outlet_id (FK to outlets)<br/>rider_id (FK, empty until accepted)<br/>trip_id, trip_stop<br/>status, payment_status<br/>total_amount<br/>idempotency_key (unique per customer)<br/>dropoff_point, delay_label"]
-    order_items["<b>order_items</b><br/>one row per item in an order"]
-    offers["<b>offers</b><br/>id (PK)<br/>order_id (FK), rider_id (FK)<br/>status, expires_at"]
-    dispatch_jobs["<b>dispatch_jobs</b><br/>id (PK)<br/>order_id (FK)<br/>status, radius_m, run_at"]
-    delivery_otps["<b>delivery_otps</b><br/>order_id (PK)<br/>otp_hash (never the code itself)<br/>attempts, expires_at"]
-    payment_events["<b>payment_events</b><br/>event_id (PK, recognises a replay)<br/>order_id (no foreign key)"]
-
-    fleets -->|"1 to many: a fleet can serve several outlets, though real outlets get their own"| outlets
-    fleets -->|"1 to many: one fleet has many riders"| riders
-    outlets -->|"1 to many: one outlet employs many staff"| users
-    users -->|"1 to 0 or 1: a user is at most one rider"| riders
-    users -->|"1 to many: a customer places many orders"| orders
-    outlets -->|"1 to many: an outlet prepares many orders"| orders
-    riders -->|"1 to many: a rider delivers many orders"| orders
-    orders -->|"1 to many: an order has many items"| order_items
-    orders -->|"1 to many: an order is offered in many offers"| offers
-    riders -->|"1 to many: a rider receives many offers"| offers
-    orders -->|"1 to many: an order is queued in many dispatch jobs"| dispatch_jobs
-    orders -->|"1 to 0 or 1: an order has at most one delivery code"| delivery_otps
-    riders -->|"1 to 0 or 1: a rider has at most one current position"| rider_locations
-    orders -->|"1 to many: an order is paid through many payment events"| payment_events
+    fleets -->|1 to N| outlets
+    fleets -->|1 to N| riders
+    outlets -->|1 to N| users
+    outlets -->|1 to N| riders
+    outlets -->|1 to N| orders
+    users -->|1 to 1| riders
+    users -->|1 to N| orders
+    riders -->|1 to 1| rider_locations
+    riders -->|1 to N| orders
+    riders -->|1 to N| offers
+    orders -->|1 to N| offers
+    orders -->|1 to N| order_items
+    orders -->|1 to N| dispatch_jobs
+    orders -->|1 to 1| delivery_otps
+    orders -.->|1 to N| payment_events
 ```
+
+What each arrow means:
+
+- **fleets to outlets**: a fleet is a group of riders. The database allows a fleet to
+  serve many outlets. A real outlet gets its own fleet, and test outlets share one.
+- **fleets to riders**: a fleet has many riders, and a rider is in one fleet.
+- **outlets to users**: an outlet has many staff accounts. Other users have no outlet.
+- **outlets to riders**: the outlet a rider signed up at, whose staff approve the rider.
+  It is empty for test riders. Dispatch does not use it, it matches on the fleet.
+- **outlets to orders**: an outlet prepares many orders.
+- **users to riders**: a rider is a user with the same id. Most users are not riders.
+- **users to orders**: a customer places many orders.
+- **riders to rider_locations**: only the current position is kept.
+- **riders to orders**: a rider delivers many orders. An order has no rider until one accepts.
+- **riders to offers, orders to offers**: an order can be offered to many riders, and a
+  rider can get offers for many orders. So `offers` is the N to N link between the two.
+- **orders to order_items**: an order has many items.
+- **orders to dispatch_jobs**: an order is queued again each time a rider is still needed.
+- **orders to delivery_otps**: an order has at most one delivery code. A resend replaces it.
+- **orders to payment_events**: an order can have many payment messages. The line is dotted
+  because `order_id` is stored without a foreign key.
+
+All columns are listed in [the schema document](docs/04-SCHEMA.md).
 
 The database enforces the important rules itself:
 
